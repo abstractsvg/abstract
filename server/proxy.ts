@@ -1,4 +1,4 @@
-import { cpSync } from 'node:fs'
+import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -77,6 +77,34 @@ const ASSETS = {
   epoxy: epoxyPath,
 }
 
+// Scramjet 1.1.0 resolves a page's <base href> against the site's origin instead of the page's URL,
+// in its base for rewriting URLs and in document.baseURI (which also gives the origin when there is
+// no <base>). A relative base then sends every relative fetch to the wrong path: Blockshooter's
+// <base href="v/<build>/"> on /play-staging/ fetched /v/<build>/... and got 404s. Resolve both
+// against the page's URL. A build fails here if a scramjet update changes the code, so recheck the
+// bug then and drop the patch once it is fixed upstream.
+const SCRAMJET_PATCHES = [
+  {
+    file: 'scramjet.all.js',
+    from: 'if(!(r=r.substring(0,-1===n?void 0:n)))return t.url;return new URL(r,t.url.origin)',
+    to: 'if(!(r=r.substring(0,-1===n?void 0:n)))return t.url;return new URL(r,t.url)',
+  },
+  {
+    file: 'scramjet.all.js',
+    from: 'e.Trap("Node.prototype.baseURI",{get(t){let r=t.this,n=r.ownerDocument?.querySelector("base");return(r instanceof Document&&(n=r.querySelector("base")),n)?new URL(n.href,e.url.origin).href:e.url.origin},set:(e,t)=>!1})',
+    to: 'e.Trap("Node.prototype.baseURI",{get(t){return e.meta.base.href},set:(e,t)=>!1})',
+  },
+]
+
+function patchScramjet(dir: string) {
+  for (const { file, from, to } of SCRAMJET_PATCHES) {
+    const path = join(dir, file)
+    const code = readFileSync(path, 'utf8')
+    if (code.split(from).length !== 2) throw new Error(`scramjet changed: the <base> patch no longer matches ${file}`)
+    writeFileSync(path, code.replace(from, to))
+  }
+}
+
 export function copyProxyAssets(publicDir: string) {
   for (const [name, source] of Object.entries(ASSETS)) {
     cpSync(source, join(publicDir, name), {
@@ -84,4 +112,5 @@ export function copyProxyAssets(publicDir: string) {
       filter: (file) => !/(\.map|\.d\.ts|[\\/]types)$/.test(file),
     })
   }
+  patchScramjet(join(publicDir, 'scram'))
 }
