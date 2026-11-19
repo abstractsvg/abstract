@@ -114,4 +114,4 @@ createServer((request, response) => {
     if (handleMullvadUpgrade(request, socket, head)) return
     if (!handleWispUpgrade(request, socket, head)) socket.end()
   })
-  .listen(port, () => console.log(`abstract is running on http://localhost:${port}`))
+  .listen(port, process.env.HOST || '127.0.0.1', () => console.log(`abstract is running on http://localhost:${port}`))
