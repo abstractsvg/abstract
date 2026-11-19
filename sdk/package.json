@@ -1,0 +1,31 @@
+{
+  "name": "@abstracteducation/chat-sdk",
+  "version": "1.0.0",
+  "description": "Read-only partner chat client and server SDK for Abstract-compatible chat apps",
+  "license": "MIT",
+  "type": "module",
+  "types": "./abstract-chat.ts",
+  "exports": {
+    ".": "./abstract-chat.ts"
+  },
+  "files": [
+    "abstract-chat.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abstractunblocked/abstract-chat-sdk.git"
+  },
+  "homepage": "https://github.com/abstractunblocked/abstract-chat-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/abstractunblocked/abstract-chat-sdk/issues"
+  },
+  "keywords": [
+    "abstract",
+    "chat",
+    "partner-api",
+    "server-sent-events",
+    "sdk"
+  ]
+}

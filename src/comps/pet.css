@@ -1,0 +1,15 @@
+.pet {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.pet--neko {
+  width: 32px;
+  height: 32px;
+  background-image: url('/pets/oneko.gif');
+  image-rendering: pixelated;
+}

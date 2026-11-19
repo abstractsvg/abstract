@@ -1,0 +1,38 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.avatar--letter {
+  background: hsl(var(--hue) 32% 30%);
+  font-weight: 600;
+  color: hsl(var(--hue) 60% 88%);
+}
+
+.avatar--sm {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.avatar--md {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+
+.avatar--lg {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+}
+
+.avatar--xl {
+  width: 132px;
+  height: 132px;
+  font-size: 52px;
+}
