@@ -51,7 +51,10 @@ const say = (text) => {
 
 // Opened with ?wisp=<server> (the opener may be on another origin, so
 // localStorage cannot carry it), the page remembers that server for the joins
-// that follow. Otherwise it uses /wisp/ on this host, which server.ts serves.
+// that follow. Otherwise it uses this host's relay, which server/index.ts serves.
+// server/blox.ts keys RELAY_PATH (/wisp/<VITE_WISP_KEY>/) as it serves this file:
+// the front proxy refuses an unkeyed /wisp/.
+const RELAY_PATH = "/wisp/";
 
 function wispUrl() {
   const url = new URL(location.href);
@@ -63,7 +66,7 @@ function wispUrl() {
   }
   const stored = localStorage.getItem(WISP_KEY);
   if (stored && /^wss?:\/\//i.test(stored)) return stored;
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/wisp/`;
+  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${RELAY_PATH}`;
 }
 
 const WISP = wispUrl();

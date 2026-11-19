@@ -4,14 +4,19 @@ import { getSettings, onSettingsChange, SEARCH_ENGINES, type Settings } from './
 const sameOrigin = (path: string) =>
   `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${path}`
 
-export const DEFAULT_WISP_URL: string = import.meta.env.VITE_WISP_URL || sameOrigin('/wisp/')
+// The relay gate key, set at build time (VITE_WISP_KEY in .env.local, never committed). The front
+// proxy only lets /wisp/<key>/ and /mwisp/<key>/<loc>/ upgrade; unset (local dev) means unkeyed.
+const WISP_KEY: string = (import.meta.env.VITE_WISP_KEY ?? '').trim()
+const keyed = (segment: string) => `/${segment}/${WISP_KEY ? `${encodeURIComponent(WISP_KEY)}/` : ''}`
+
+export const DEFAULT_WISP_URL: string = import.meta.env.VITE_WISP_URL || sameOrigin(keyed('wisp'))
 
 export const wispUrl = () => {
   const settings = getSettings()
   if (settings.wispServer) return settings.wispServer
-  if (!settings.mullvad) return sameOrigin('/wisp/')
+  if (!settings.mullvad) return sameOrigin(keyed('wisp'))
   if (settings.mullvadLocation && settings.mullvadLocation !== 'auto') {
-    return sameOrigin(`/mwisp/${encodeURIComponent(settings.mullvadLocation)}/`)
+    return sameOrigin(`${keyed('mwisp')}${encodeURIComponent(settings.mullvadLocation)}/`)
   }
   return DEFAULT_WISP_URL
 }

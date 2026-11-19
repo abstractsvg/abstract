@@ -13,6 +13,7 @@ import { createReadStream, readFileSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
+import { wispKey } from './proxy.ts'
 
 export const BLOX_PREFIX = '/blox/'
 
@@ -115,6 +116,25 @@ export function createBloxHandler(paths: BloxPaths) {
     return true
   }
 
+  // host.js with its relay keyed: the front proxy only lets /wisp/<key>/ upgrade. Built per
+  // request (the file is small) so it never caches a key across a change.
+  function serveHostScript(request: IncomingMessage, response: ServerResponse) {
+    let code: string
+    try {
+      code = readFileSync(resolve(host, 'host.js'), 'utf8')
+    } catch {
+      return notFound(response)
+    }
+    const key = wispKey()
+    const relay = key ? `/wisp/${encodeURIComponent(key)}/` : '/wisp/'
+    const marker = 'const RELAY_PATH = "/wisp/";'
+    if (!code.includes(marker)) return notFound(response)
+    setIsolation(response)
+    response.setHeader('Content-Type', MIME_TYPES['.js'])
+    response.setHeader('Cache-Control', 'no-store')
+    response.end(request.method === 'HEAD' ? undefined : code.replace(marker, `const RELAY_PATH = ${JSON.stringify(relay)};`))
+  }
+
   // The metadata list is the engine's own prefetch list, not a promise that it
   // never asks for anything else, so a file missing from disk comes from the CDN
   // folder the engine was pulled from.
@@ -158,6 +178,7 @@ export function createBloxHandler(paths: BloxPaths) {
     }
     if (relative === '') relative = 'index.html'
     if (relative === 'epoxy.mjs') return void (serveFile(request, response, epoxy) || notFound(response))
+    if (relative === 'host.js') return serveHostScript(request, response)
     if (Object.hasOwn(HOST_FILES, relative)) {
       return void (serveFile(request, response, resolve(host, relative)) || notFound(response))
     }
