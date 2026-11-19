@@ -68,6 +68,21 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
+// Cross-origin isolation, for proxied sites that need SharedArrayBuffer (they send COOP same-origin
+// and COEP, Blockshooter for one). Isolation blocks cross-origin content that sends no CORP (hCaptcha,
+// game frames, ads), so the app's own pages are isolated only as the browser's isolated page
+// (/?isolated), which the client opens when a proxied site asks for it (public/sw.js, src/proxy.ts).
+// Every other file sends COEP require-corp: the isolated page's workers and frames (the proxy
+// runtimes', the service worker) are blocked without it. COEP on a script, style or image is ignored.
+const APP_PAGES = new Set([resolve(root, 'index.html'), resolve(root, 'background.html')])
+
+function setIsolationHeaders(response: ServerResponse, file: string, search: URLSearchParams) {
+  if (!APP_PAGES.has(file)) return void response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+  if (!search.has('isolated')) return
+  response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+  response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+}
+
 function findFile(pathname: string) {
   try {
     const file = resolve(root, `.${decodeURIComponent(pathname)}`)
@@ -78,7 +93,7 @@ function findFile(pathname: string) {
 }
 
 createServer((request, response) => {
-  const { pathname } = new URL(request.url ?? '/', 'http://localhost')
+  const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const startedAt = Date.now()
   if (pathname !== '/api/admin/ops/logs' && pathname !== '/api/chat/events') {
     response.once('finish', () => {
@@ -103,6 +118,7 @@ createServer((request, response) => {
   const file = findFile(pathname) ?? resolve(root, 'index.html')
   response.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
   response.setHeader('Access-Control-Allow-Origin', '*')
+  setIsolationHeaders(response, file, searchParams)
   if (file.startsWith(assets + sep)) {
     response.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
   }

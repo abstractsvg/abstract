@@ -1,5 +1,5 @@
 import { BareMuxConnection } from '@mercuryworkshop/bare-mux'
-import type { UrlChangeEvent } from '@mercuryworkshop/scramjet'
+import type { ScramjetFrame, UrlChangeEvent } from '@mercuryworkshop/scramjet'
 import { getSettings, onSettingsChange, SEARCH_ENGINES, type Settings } from './settings-store'
 
 const sameOrigin = (path: string) =>
@@ -33,6 +33,45 @@ export type ProxyFrame = {
 export type ProxyEngine = {
   route: (url: string) => Promise<string>
   createFrame: (onUrl: (url: string) => void) => ProxyFrame
+}
+
+// The browser's cross-origin isolated page (server/index.ts). A proxied site that sends COOP
+// same-origin and COEP (Blockshooter, for SharedArrayBuffer) works only in an isolated page, and
+// isolation would break the rest of the app (hCaptcha, game frames, ads), so the app is not
+// isolated until a tab loads such a site. Then it reopens the browser here, a full page load, and
+// leaves it the same way (App.tsx). Only scramjet reports such sites (public/sw.js); STomp
+// handles the headers itself, so on it they work only from this page.
+export const ISOLATED_PAGE = new URLSearchParams(location.search).has('isolated')
+
+export const isolatedPageUrl = (url: string) => `/?isolated#${encodeURIComponent(url)}`
+
+const wantsIsolation = new Set<string>()
+const liveFrames = new Set<() => void>()
+if (!ISOLATED_PAGE && 'BroadcastChannel' in window) {
+  new BroadcastChannel('abstract:isolation').addEventListener('message', (event: MessageEvent) => {
+    const urls: unknown = event.data?.type === 'wants-isolation' ? event.data.urls : null
+    if (!Array.isArray(urls)) return
+    for (const url of urls) if (typeof url === 'string') wantsIsolation.add(url)
+    for (const check of liveFrames) check()
+  })
+}
+
+function reopenIsolatedWhenAsked(frame: ScramjetFrame) {
+  if (ISOLATED_PAGE) return
+  const check = () => {
+    if (!frame.frame.isConnected) return void liveFrames.delete(check)
+    let url: string
+    try {
+      url = frame.url.href
+    } catch {
+      return
+    }
+    if (!wantsIsolation.has(url)) return
+    liveFrames.clear()
+    location.assign(isolatedPageUrl(url))
+  }
+  liveFrames.add(check)
+  frame.frame.addEventListener('load', check)
 }
 
 export function searchUrl(query: string) {
@@ -93,6 +132,7 @@ async function startScramjet(): Promise<ProxyEngine> {
     createFrame(onUrl) {
       const frame = scramjet.createFrame()
       frame.addEventListener('urlchange', (event: UrlChangeEvent) => onUrl(event.url))
+      reopenIsolatedWhenAsked(frame)
       return {
         iframe: frame.frame,
         go: (url) => frame.go(url),
