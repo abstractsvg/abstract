@@ -1,5 +1,20 @@
 # Abstract
 
+## Wisp relay key
+
+The browsing service's Wisp relay is keyed. The client connects to `/wisp/<key>/`, and with Mullvad
+on to `/mwisp/<key>/<location>/`. The server refuses any other `/wisp/` or `/mwisp/` upgrade, and
+the front proxy on amph (abulxt's `deploy/openresty`) returns 403 for them too.
+
+The key is abulxt's `gateKeys.wisp`, so the old abulxt static builds' `/wisp/<key>/` keeps working.
+Set it in `.env.local` as `VITE_WISP_KEY`. The build bakes it into the client and the server reads
+it at runtime, so rebuild and restart after changing it. Never commit it. The key ships in the
+client bundle in plain text, so it keeps out other sites and casual scanners. It does not keep out
+anyone who loads the page. Leave it unset for local development, and every path is accepted.
+
+The server listens on `127.0.0.1` (`HOST` overrides it), so the relay is reachable only through
+the front proxy.
+
 ## hCaptcha setup
 
 Chat signups, sign-ins, and AI requests require hCaptcha. The server rejects these requests until both hCaptcha keys are configured.

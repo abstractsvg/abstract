@@ -5,6 +5,7 @@ import { Resolver } from 'node:dns/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { server as wisp } from '@mercuryworkshop/wisp-js/server'
+import { keyedRelayPath } from './proxy.ts'
 
 const POOL_HOST = process.env.MULLVAD_SOCKS_HOST || '127.0.0.1'
 const POOL_PORT = Number(process.env.MULLVAD_SOCKS_PORT) || 1080
@@ -224,8 +225,9 @@ type RouteRequest = (
 ) => void
 
 export function handleMullvadUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
-  if (!request.url?.startsWith('/mwisp/')) return false
-  const loc = request.url.split('?')[0].split('/')[2] ?? ''
+  const rest = keyedRelayPath(request.url, 'mwisp')
+  if (rest === null) return false
+  const loc = rest.split('/')[1] ?? ''
   const safe = LOC_RE.test(loc) ? loc : ''
   ;(wisp.routeRequest as RouteRequest)(request, socket, head, { TCPSocket: mullvadSocketClass(safe) })
   return true

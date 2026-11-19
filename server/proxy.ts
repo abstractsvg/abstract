@@ -21,8 +21,21 @@ Object.assign(wisp.options, {
   dns_result_order: 'ipv4first',
 })
 
+// The relay gate key (VITE_WISP_KEY in .env.local, shared with the client build). Read per request:
+// server/index.ts loads .env.local after this module is imported. Unset means unkeyed (local dev).
+export const wispKey = () => (process.env.VITE_WISP_KEY ?? '').trim()
+
+// The path after /<segment>/<key>, or null when the request is not for that keyed relay.
+export function keyedRelayPath(url: string | undefined, segment: string) {
+  const path = url?.split('?')[0] ?? ''
+  const key = wispKey()
+  const prefix = key ? `/${segment}/${key}` : `/${segment}`
+  if (path !== prefix && !path.startsWith(`${prefix}/`)) return null
+  return path.slice(prefix.length) || '/'
+}
+
 export function handleWispUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
-  if (!request.url?.startsWith('/wisp/')) return false
+  if (keyedRelayPath(request.url, 'wisp') === null) return false
   if (!wispEnabled) {
     socket.destroy()
     return true
