@@ -5,6 +5,7 @@ import type { ProxyTransport, RawHeaders } from '@mercuryworkshop/proxy-transpor
 import { Sapphire, type SapphireHostBindings } from '@x8r/sapphire'
 import {
   faviconOf,
+  reopenIsolated,
   whenWispChanges,
   wispUrl,
   type BrowserHost,
@@ -86,6 +87,48 @@ class PageWatch extends ManagedPlugin {
           return result
         }
       }
+    })
+  }
+}
+
+// Sites that asked for cross-origin isolation: a document whose upstream response sends COOP
+// same-origin and COEP require-corp or credentialless. Scramjet strips those headers, so they are
+// read from the raw response in preresponse. When such a site becomes a tab's top-level page, the
+// app reopens the browser as its isolated page (reopenIsolated, src/proxy.ts); a frame nested in
+// another site does not, since only the tab's own page decides isolation.
+const wantsIsolation = new Set<string>()
+
+type RawResponse = { rawHeaders?: RawHeaders }
+type PreresponseContext = { request: { rawDestination?: string }; parsed: { url: URL } }
+
+class IsolationWatch extends ManagedPlugin {
+  constructor() {
+    super('abstract-isolation-watch', [])
+  }
+
+  install(frame: Frame) {
+    super.install(frame)
+    if (globalThis.crossOriginIsolated) return
+    const hooks = frame.hooks.fetch as unknown as { preresponse: Parameters<ManagedPlugin['tap']>[0] }
+    this.tap(hooks.preresponse, (context: unknown, props: unknown) => {
+      const { request, parsed } = context as PreresponseContext
+      if (request.rawDestination !== 'document' && request.rawDestination !== 'iframe') return
+      const headers = (props as { response?: RawResponse }).response?.rawHeaders ?? []
+      const opener = (headerValue(headers, 'cross-origin-opener-policy') ?? '').trim().toLowerCase()
+      const embedder = (headerValue(headers, 'cross-origin-embedder-policy') ?? '').trim().toLowerCase()
+      if (opener.startsWith('same-origin') && /^(require-corp|credentialless)\b/.test(embedder)) {
+        wantsIsolation.add(parsed.url.href)
+      }
+    })
+    this.tap(frame.hooks.init.post, ({ client, isTopLevel }) => {
+      if (!isTopLevel) return
+      let url: string
+      try {
+        url = String(client.url)
+      } catch {
+        return
+      }
+      if (wantsIsolation.has(url)) reopenIsolated(url)
     })
   }
 }
@@ -204,7 +247,7 @@ export async function startScramjetEngine(serviceworker: ServiceWorker): Promise
     createFrame(tabId, onChange) {
       const iframe = document.createElement('iframe')
       const frame = controller.createFrame(iframe, {
-        plugins: [sapphire.createPlugin(tabId), new PageWatch(onChange)],
+        plugins: [sapphire.createPlugin(tabId), new PageWatch(onChange), new IsolationWatch()],
       })
       return {
         iframe,

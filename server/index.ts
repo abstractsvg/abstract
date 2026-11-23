@@ -104,6 +104,24 @@ function revTag(request: IncomingMessage) {
   return PUBLISHERS.has(host) ? `<script src="//js.rev.iq/${host}" defer></script>` : ''
 }
 
+// Cross-origin isolation, for proxied sites that need SharedArrayBuffer (they send COOP same-origin
+// and COEP, Blockshooter for one). Isolation blocks cross-origin content that sends no CORP (hCaptcha,
+// game frames, ads), so the app's own pages are isolated only as the browser's isolated page
+// (/?isolated), which the client opens when a proxied site asks for it (src/proxy.ts). Every other
+// non-HTML file sends COEP require-corp: the isolated page's workers (the service worker, the proxy
+// runtimes') are blocked without it. COEP on a script, style or image is ignored.
+const APP_PAGES = new Set([resolve(root, 'index.html'), resolve(root, 'background.html')])
+
+function setIsolationHeaders(response: ServerResponse, file: string, isolated: boolean) {
+  if (APP_PAGES.has(file)) {
+    if (!isolated) return
+    response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+    return
+  }
+  if (extname(file) !== '.html') response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+}
+
 function findFile(pathname: string) {
   try {
     const file = resolve(root, `.${decodeURIComponent(pathname)}`)
@@ -114,7 +132,7 @@ function findFile(pathname: string) {
 }
 
 createServer((request, response) => {
-  const { pathname } = new URL(request.url ?? '/', 'http://localhost')
+  const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const startedAt = Date.now()
   if (pathname !== '/api/admin/ops/logs' && pathname !== '/api/chat/events') {
     response.once('finish', () => {
@@ -141,10 +159,13 @@ createServer((request, response) => {
   const file = findFile(pathname) ?? resolve(root, 'index.html')
   response.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
   response.setHeader('Access-Control-Allow-Origin', '*')
+  const isolated = searchParams.has('isolated')
+  setIsolationHeaders(response, file, isolated)
   if (extname(file) === '.html') {
     response.setHeader('Cache-Control', 'no-cache')
     try {
-      response.end(readFileSync(file, 'utf8').replace('<!--reviq-->', revTag(request)))
+      // No ad tag on the isolated page: COEP blocks the partner's script, and the page shows only the browser.
+      response.end(readFileSync(file, 'utf8').replace('<!--reviq-->', isolated ? '' : revTag(request)))
     } catch {
       response.destroy()
     }

@@ -34,12 +34,23 @@ Scramjet stringifies its codec and rebuilds it with `Function()`; the build prin
 
 Files served outside `dist/` are not protected: `webblox/` (the `/blox/` host page) and `svg/`.
 
-## Cross-origin isolated browsing (not ported to Scramjet 2)
+## Cross-origin isolated browsing
 
-The isolated browser page (`/?isolated`, for proxied sites that send COOP and COEP and need
-`SharedArrayBuffer`, Blockshooter for one) was built on Scramjet 1's service worker hooks. The move to
-the Scramjet 2 controller (`controller.sw.js`, `src/scramjet-engine.ts`) dropped it, so those sites
-do not get `SharedArrayBuffer` on Scramjet. Porting it needs the controller's response hook.
+A proxied site that sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy`
+(Blockshooter, which needs `SharedArrayBuffer`) works only inside a cross-origin isolated page.
+Isolation blocks cross-origin content that sends no CORP (hCaptcha, game frames, ads), so the app is
+not isolated. Scramjet strips those headers, so a plugin on each tab (`IsolationWatch`,
+`src/scramjet-engine.ts`) reads them from the raw response (`hooks.fetch.preresponse`). When such a
+site becomes a tab's top-level page, the app reopens the browser as its isolated page,
+`/?isolated#<url>`, which the server sends with COOP and COEP and without the ad tag. There Scramjet
+sets COOP and COEP on proxied documents and workers itself. Leaving the browser from there is a full
+page load back to the app. Every other non-HTML file the server sends has
+`Cross-Origin-Embedder-Policy: require-corp`, because an isolated page blocks workers without it.
+STomp handles the headers itself and works on the isolated page, but it does not trigger the reopen.
+
+Scramjet 2 (2.0.67-alpha.1) still resolves a relative `<base href>` against the origin in its client's
+base for rewriting URLs. The build patches `public/scram/scramjet*.js` for it (`server/proxy.ts`) and
+fails if the code no longer matches.
 
 ## hCaptcha setup
 

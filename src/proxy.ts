@@ -68,6 +68,22 @@ export type ProxyEngine = {
 
 export type { InstalledExtensionSummary }
 
+// The browser's cross-origin isolated page (server/index.ts). A proxied site that sends COOP
+// same-origin and COEP (Blockshooter, for SharedArrayBuffer) works only in an isolated page, and
+// isolation would break the rest of the app (hCaptcha, game frames, ads), so the app is not
+// isolated until a tab loads such a site (src/scramjet-engine.ts). Then it reopens the browser
+// here, a full page load, and leaves it the same way (App.tsx). On this page Scramjet sets COOP and
+// COEP on the proxied documents and workers itself. STomp handles the headers on its own, so it
+// does not trigger the reopen, but sites that need isolation work on it from this page.
+export const ISOLATED_PAGE = new URLSearchParams(location.search).has('isolated')
+
+export const isolatedPageUrl = (url: string) => `/?isolated#${encodeURIComponent(url)}`
+
+export function reopenIsolated(url: string) {
+  if (ISOLATED_PAGE || globalThis.crossOriginIsolated) return
+  location.assign(isolatedPageUrl(url))
+}
+
 export function searchUrl(query: string) {
   if (/^(https?|chrome-extension|abstract):\/\//i.test(query)) return query
   if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(query)) return `https://${query}`
