@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
   backupFor,
+  CHAT_ENDPOINT,
   downModels,
   getDefaultModel,
   isModelEnabled,
@@ -23,6 +24,7 @@ export type AiConfig = {
   usageFile?: string
   hcaptchaSiteKey?: string
   hcaptchaSecretKey?: string
+  hcaptchaHostname?: string
   getUserId?: (request: IncomingMessage) => number | null
 }
 
@@ -268,7 +270,7 @@ export async function handleAiChat(request: IncomingMessage, response: ServerRes
     else history.unshift({ role: 'user', content: systemPrompt })
     const apiKey = config.apiKey || 'tryit-'
     const ask = (model: string) =>
-      mullvadFetch(`${PROVIDERS[0].base}/hacking_is_a_serious_crime`, {
+      mullvadFetch(CHAT_ENDPOINT, {
         method: 'POST',
         headers: {
           'api-key': apiKey,
@@ -300,8 +302,8 @@ export async function handleAiChat(request: IncomingMessage, response: ServerRes
       try {
         const upstream = await ask(model)
         if (!upstream.ok || !upstream.body) {
-          const detail = (await upstream.text()).slice(0, 500)
-          failure = { status: upstream.status || 502, text: JSON.stringify({ error: detail || 'ai provider request failed' }) }
+          await upstream.text()
+          failure = { status: 502, text: JSON.stringify({ error: 'AI service is unavailable. Try again later.' }) }
           continue
         }
         const iterator = upstream.body[Symbol.asyncIterator]() as AsyncIterator<Uint8Array>
@@ -315,12 +317,12 @@ export async function handleAiChat(request: IncomingMessage, response: ServerRes
         }
         answered = { model, iterator, head }
         break
-      } catch (reason) {
+      } catch {
         if (upstreamAbort.signal.aborted) {
           if (reservation) actualTokens = reservation.tokens
           return
         }
-        failure = { status: 502, text: JSON.stringify({ error: reason instanceof Error ? reason.message : 'ai request failed' }) }
+        failure = { status: 502, text: JSON.stringify({ error: 'AI service is unavailable. Try again later.' }) }
       }
     }
     if (!answered) {
@@ -386,7 +388,7 @@ export async function handleAiChat(request: IncomingMessage, response: ServerRes
     }
     if (response.headersSent) return void response.end()
     send(reason instanceof Error && reason.message === 'request too large' ? 413 : 400, {
-      error: reason instanceof Error ? reason.message : 'ai request failed',
+      error: reason instanceof Error && reason.message === 'request too large' ? 'request too large' : 'AI request failed.',
     })
   } finally {
     inFlight.set(identity, Math.max(0, (inFlight.get(identity) ?? 1) - 1))

@@ -1,0 +1,9 @@
+:root { color-scheme: dark; font: 100%/1.65 system-ui, sans-serif; background: #121619; color: #eef1f3; }
+body { margin: auto; max-width: 44rem; padding: 2rem 1.25rem 4rem; }
+nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+h1 { line-height: 1.15; margin-top: 2.5rem; }
+h2 { font-size: 1.3rem; margin: 2rem 0 .4rem; }
+p { margin: .5rem 0; }
+a { color: #b9dcff; }
+label { display: block; margin: .65rem 0; }
+button { font: inherit; padding: .3rem 1rem; cursor: pointer; }

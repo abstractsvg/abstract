@@ -5,7 +5,12 @@ const LEAVES = ['pointerout', 'pointerleave', 'mouseout', 'mouseleave']
 
 type FrameWindow = Window & typeof globalThis
 
-export function useForwardPointer(frameRef: RefObject<HTMLIFrameElement | null>, enabled: boolean, key: string) {
+export function useForwardPointer(
+  frameRef: RefObject<HTMLIFrameElement | null>,
+  enabled: boolean,
+  key: string,
+  relative = false,
+) {
   useEffect(() => {
     const frame = frameRef.current
     if (!enabled || !frame) return
@@ -14,12 +19,15 @@ export function useForwardPointer(frameRef: RefObject<HTMLIFrameElement | null>,
       const view = frame.contentWindow as FrameWindow | null
       const doc = frame.contentDocument
       if (!view || !doc || !(event instanceof MouseEvent)) return
+      const box = relative ? frame.getBoundingClientRect() : null
+      const clientX = event.clientX - (box?.left ?? 0)
+      const clientY = event.clientY - (box?.top ?? 0)
       const init = {
         bubbles: true,
         cancelable: true,
         composed: true,
-        clientX: event.clientX,
-        clientY: event.clientY,
+        clientX,
+        clientY,
         screenX: event.screenX,
         screenY: event.screenY,
         button: event.button,
@@ -41,7 +49,7 @@ export function useForwardPointer(frameRef: RefObject<HTMLIFrameElement | null>,
               height: event.height,
             })
           : new view.MouseEvent(event.type, init)
-      const target = doc.elementFromPoint(event.clientX, event.clientY) ?? doc.documentElement
+      const target = doc.elementFromPoint(clientX, clientY) ?? doc.documentElement
       target.dispatchEvent(copy)
     }
 
@@ -61,5 +69,5 @@ export function useForwardPointer(frameRef: RefObject<HTMLIFrameElement | null>,
       for (const type of MOVES) window.removeEventListener(type, forward, { capture: true })
       document.documentElement.removeEventListener('pointerleave', leave)
     }
-  }, [frameRef, enabled, key])
+  }, [frameRef, enabled, key, relative])
 }

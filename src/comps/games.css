@@ -342,6 +342,11 @@
   border-radius: 0;
 }
 
+.player__holder {
+  position: absolute;
+  inset: 0;
+}
+
 .player__frame {
   display: block;
   width: 100%;

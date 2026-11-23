@@ -8,6 +8,7 @@ type OperationsConfig = {
   cloudflareToken?: string
   spaceshipApiKey?: string
   spaceshipApiSecret?: string
+  isOwner: (request: IncomingMessage) => boolean
   isAdmin: (request: IncomingMessage) => boolean
   userId: (request: IncomingMessage) => number | null
 }
@@ -167,6 +168,9 @@ export async function handleOperations(request: IncomingMessage, response: Serve
     const path = url.pathname.replace(/^\/api\/admin\/ops\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
     const method = request.method ?? 'GET'
     const actor = userId
+    if (['overview', 'wisp'].includes(path[0]) && !config.isOwner(request)) {
+      return reply(response, 403, { error: 'owner access required' })
+    }
 
     if (method === 'GET' && path[0] === 'overview') {
       const memory = process.memoryUsage()
@@ -193,7 +197,9 @@ export async function handleOperations(request: IncomingMessage, response: Serve
 
     if (method === 'GET' && path[0] === 'logs') {
       const count = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 100))
-      return reply(response, 200, { logs: operationsLogs.slice(-count).reverse() })
+      const visible = config.isOwner(request) ? operationsLogs : operationsLogs.filter(entry =>
+        !/wisp/i.test(entry.source) && !/wisp/i.test(entry.message))
+      return reply(response, 200, { logs: visible.slice(-count).reverse() })
     }
 
     if (path[0] === 'wisp' && method === 'GET') return reply(response, 200, { wisp: wispStatus() })

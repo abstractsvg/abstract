@@ -830,3 +830,7 @@
   font-size: 11.5px;
   color: #8d9297;
 }
+
+.admin-message { padding: 0.85rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.admin-message small { display: block; margin-top: 0.2rem; }
+.admin-message p { margin: 0.4rem 0 0; white-space: pre-wrap; }

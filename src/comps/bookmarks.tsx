@@ -12,6 +12,7 @@ import {
   CloseIcon,
   DiscordIcon,
   GamesIcon,
+  GlobeIcon,
   InstagramIcon,
   MediaIcon,
   MusicIcon,
@@ -52,6 +53,7 @@ const KNOWN_ICONS: Record<string, { icon: ReactNode; color?: string }> = {
   'tiktok.com': { icon: <TikTokIcon className="bookmark__icon" /> },
   'youtube.com': { icon: <YouTubeIcon className="bookmark__icon" />, color: '#ff0000' },
   'claude.ai': { icon: <ClaudeIcon className="bookmark__icon" />, color: '#d97757' },
+  '#browser': { icon: <GlobeIcon className="bookmark__icon" /> },
   '#games': { icon: <GamesIcon className="bookmark__icon" /> },
   '#media': { icon: <MediaIcon className="bookmark__icon" /> },
   '#profile': { icon: <UserIcon className="bookmark__icon" /> },
@@ -61,6 +63,8 @@ const KNOWN_ICONS: Record<string, { icon: ReactNode; color?: string }> = {
 }
 
 const STORAGE_KEY = 'abstract:bookmarks'
+const BROWSER_REMOVED_KEY = 'abstract:bookmarks:browser-removed'
+const isAddedBrowserBookmark = (bookmark: Bookmark) => bookmark.id === 'browser' && bookmark.url === '#browser'
 
 const isBookmark = (value: unknown): value is Bookmark =>
   typeof value === 'object' &&
@@ -70,7 +74,13 @@ const isBookmark = (value: unknown): value is Bookmark =>
 function loadBookmarks(): Bookmark[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    if (Array.isArray(saved) && saved.every(isBookmark)) return saved
+    if (Array.isArray(saved) && saved.every(isBookmark)) {
+      if (localStorage.getItem(BROWSER_REMOVED_KEY) || !saved.some(isAddedBrowserBookmark)) return saved
+      const withoutBrowser = saved.filter((bookmark) => !isAddedBrowserBookmark(bookmark))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutBrowser))
+      localStorage.setItem(BROWSER_REMOVED_KEY, '1')
+      return withoutBrowser
+    }
   } catch {}
   return DEFAULT_BOOKMARKS
 }

@@ -1,35 +1,5 @@
 # Abstract
 
-## Wisp relay key
-
-The browsing service's Wisp relay is keyed. The client connects to `/wisp/<key>/`, and with Mullvad
-on to `/mwisp/<key>/<location>/`. The server refuses any other `/wisp/` or `/mwisp/` upgrade, and
-the front proxy on amph (abulxt's `deploy/openresty`) returns 403 for them too.
-
-The key is abulxt's `gateKeys.wisp`, so the old abulxt static builds' `/wisp/<key>/` keeps working.
-Set it in `.env.local` as `VITE_WISP_KEY`. The build bakes it into the client and the server reads
-it at runtime, so rebuild and restart after changing it. Never commit it. The key ships in the
-client bundle in plain text, so it keeps out other sites and casual scanners. It does not keep out
-anyone who loads the page. Leave it unset for local development, and every path is accepted.
-
-The server listens on `127.0.0.1` (`HOST` overrides it), so the relay is reachable only through
-the front proxy.
-
-## Cross-origin isolated browsing
-
-A proxied site that sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy`
-(Blockshooter, which needs `SharedArrayBuffer`) works only inside a cross-origin isolated page.
-Isolation blocks cross-origin content that sends no CORP (hCaptcha, game frames, ads), so the app is
-not isolated. When a scramjet tab loads such a site, the service worker (`public/sw.js`) tells the app,
-and the app reopens the browser as its isolated page, `/?isolated#<url>`, which the server sends with
-COOP and COEP. Leaving the browser from there is a full page load back to the app. Every other file the
-server sends has `Cross-Origin-Embedder-Policy: require-corp`, because an isolated page blocks workers
-and frames without it, and the service worker adds it to proxied documents and workers. STomp handles
-the headers itself and works on the isolated page, but it does not trigger the reopen.
-
-Scramjet 1.1.0 resolves a relative `<base href>` against the origin instead of the page. The build
-patches `public/scram/scramjet.all.js` for it (`server/proxy.ts`) and fails if the code no longer matches.
-
 ## hCaptcha setup
 
 Chat signups, sign-ins, and AI requests require hCaptcha. The server rejects these requests until both hCaptcha keys are configured.
@@ -47,6 +17,12 @@ Chat signups, sign-ins, and AI requests require hCaptcha. The server rejects the
 5. Restart the server and try creating an account, signing in, and sending an AI message. hCaptcha can show a challenge if it needs one.
 
 The site key is public and is served to the browser. The secret stays in `.env.local`; the server verifies each one-use response with hCaptcha.
+
+## Chat moderation and advertising
+
+Chat checks new local room posts, direct messages, edits and announcements before saving or broadcasting them. The server can send anonymous requests or use the optional `ai_key` credential. The moderator requests `gpt-6-luna` using the existing DeepAI chat transport. Only an explicit ALLOW releases the message. Provider errors, timeouts and unrecognized responses return a retryable error. Verify both an allowed message and a policy violation against your DeepAI account before rollout. The same message policy covers linked-channel text before display. Admins and owners can page through stored channel, direct and group messages. System information, Wisp details and AI budget changes require an owner session.
+
+The public policies are at `/terms.html` and `/privacy.html`. Visitors can enable the existing home banner and Google Analytics independently. RevIQ onboarding still requires the approved domain, publisher-specific tag, consent integration and any seller records supplied for that account.
 
 ## Admin operations integrations
 

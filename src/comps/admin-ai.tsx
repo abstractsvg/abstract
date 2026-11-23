@@ -93,7 +93,7 @@ function BudgetCell({ user, onSet }: { user: { id: number; spent: number }; onSe
   )
 }
 
-export function AdminAi() {
+export function AdminAi({ isOwner }: { isOwner: boolean }) {
   const [data, setData] = useState<AiAdminOverview | null>(null)
   const [error, setError] = useState('')
   const [tick, setTick] = useState(0)
@@ -151,12 +151,12 @@ export function AdminAi() {
         </div>
       </div>
 
-      <Panel
+      {isOwner && <Panel
         title="Default daily token limit"
         subtext={`Applies to every member. Usage resets daily (next ${new Date(data.resetAt).toLocaleString()}).`}
       >
         <LimitField value={data.defaultDailyLimit} onSave={(limit) => apply(adminAi.setLimit(limit))} />
-      </Panel>
+      </Panel>}
 
       <Panel title="Models" subtext="Toggle which models appear in the AI picker and set the default.">
         <div className="admin-ops__records">
@@ -199,7 +199,7 @@ export function AdminAi() {
         </div>
       </Panel>
 
-      <Panel title="Usage this week" subtext="Per-user token usage. Reset or set a member's spend.">
+      <Panel title="Usage this week" subtext="Per-user token usage.">
         {data.users.length === 0 ? (
           <p className="admin__empty">No AI usage yet this week.</p>
         ) : (
@@ -212,7 +212,7 @@ export function AdminAi() {
                     {fmt(user.spent)} used · {fmt(user.remaining)} left
                   </small>
                 </div>
-                <BudgetCell user={user} onSet={(spent) => apply(adminAi.setUserBudget(user.id, spent))} />
+                {isOwner && <BudgetCell user={user} onSet={(spent) => apply(adminAi.setUserBudget(user.id, spent))} />}
               </div>
             ))}
           </div>

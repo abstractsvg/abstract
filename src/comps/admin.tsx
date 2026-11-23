@@ -5,6 +5,7 @@ import {
   messageOf,
   RANK,
   TIMEOUTS,
+  type AdminMessage,
   type AdminOverview,
   type AdminUser,
   type ChatRole,
@@ -52,8 +53,9 @@ const ROLES: { value: ChatRole; label: string }[] = [
   { value: 'admin', label: 'Admin' },
 ]
 
-const ADMIN_TABS: { id: 'overview' | 'ai' | 'updates' | AdminOpsTab; label: string }[] = [
+const ADMIN_TABS: { id: 'overview' | 'messages' | 'ai' | 'updates' | AdminOpsTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
+  { id: 'messages', label: 'Messages' },
   { id: 'ai', label: 'AI' },
   { id: 'updates', label: 'Updates' },
   { id: 'system', label: 'System' },
@@ -224,6 +226,43 @@ function UserRow({
   )
 }
 
+function AdminMessages() {
+  const [messages, setMessages] = useState<AdminMessage[]>([])
+  const [more, setMore] = useState(false)
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+
+  async function load(before?: number) {
+    setBusy(true)
+    setError('')
+    try {
+      const page = await chatApi.adminMessages(before)
+      setMessages(current => before ? [...current, ...page.messages] : page.messages)
+      setMore(page.more)
+    } catch (reason) {
+      setError(messageOf(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+  useEffect(() => { void load() }, [])
+  return <section className="settings__card">
+    <h2>Chat messages</h2>
+    <p className="admin__hint">Channel messages, direct messages and group DMs, newest first.</p>
+    <button type="button" className="admin__chip" disabled={busy} onClick={() => void load()}>Refresh</button>
+    {error && <p role="alert" className="admin__error">{error}</p>}
+    {messages.map(message => <article className="admin-message" key={message.id}>
+      <strong>{message.conversation}</strong>
+      <small>@{message.author} · {new Date(message.created).toLocaleString()}{message.edited ? ' · edited' : ''}</small>
+      <p>{message.body}</p>
+    </article>)}
+    {busy && <p role="status">Loading messages…</p>}
+    {!messages.length && !busy && !error && <p>No messages yet.</p>}
+    {more && <button type="button" className="admin__chip" disabled={busy}
+      onClick={() => void load(messages.at(-1)?.id)}>Load older messages</button>}
+  </section>
+}
+
 function Admin() {
   const [data, setData] = useState<AdminOverview | null>(null)
   const [error, setError] = useState('')
@@ -279,6 +318,8 @@ function Admin() {
     }
   }
 
+  const isOwner = data?.me.role === 'owner'
+  const visibleTabs = ADMIN_TABS.filter(item => isOwner || (item.id !== 'system' && item.id !== 'wisp'))
   const myRank = data ? RANK[data.me.role] : 0
   const filtered = (data?.users ?? []).filter((user) => {
     const q = query.trim().toLowerCase()
@@ -320,12 +361,12 @@ function Admin() {
         <h1 className="settings__title">Admin</h1>
 
         <nav className="admin__tabs" aria-label="Admin dashboard sections">
-          {ADMIN_TABS.map((item) => (
+          {visibleTabs.map((item) => (
             <button key={item.id} type="button" className={`admin__tab ${tab === item.id ? 'admin__tab--active' : ''}`} onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined}>{item.label}</button>
           ))}
         </nav>
 
-        {tab === 'overview' ? <>
+        {!visibleTabs.some(item => item.id === tab) ? null : tab === 'overview' ? <>
           {error && <p className="admin__error">{error}</p>}
 
         <section className="settings__card">
@@ -413,7 +454,7 @@ function Admin() {
           </div>
         </section>
 
-        </> : tab === 'ai' ? <AdminAi /> : tab === 'updates' ? <AdminUpdates /> : <AdminOperations tab={tab} />}
+        </> : tab === 'messages' ? <AdminMessages /> : tab === 'ai' ? <AdminAi isOwner={isOwner} /> : tab === 'updates' ? <AdminUpdates /> : <AdminOperations tab={tab} />}
 
         <footer className="settings__footer">abstract · admin</footer>
       </div>

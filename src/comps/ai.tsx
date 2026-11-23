@@ -355,29 +355,6 @@ type AiProps = {
   onNavigate: (url: string) => void
 }
 
-const AD_SRCDOC =
-  '<!doctype html><html><head><meta charset="utf-8">' +
-  '<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>' +
-  "<script type=\"text/javascript\">atOptions={'key':'427133cdb2bc5dec94ac6f7e840c3efc','format':'iframe','height':90,'width':728,'params':{}};<\/script>" +
-  '<script type="text/javascript" src="https://bicea.org/22/427133cdb2bc5dec94ac6f7e840c3efc"><\/script>' +
-  '</body></html>'
-
-function AdBanner() {
-  return (
-    <div className="ai-ad">
-      <iframe
-        className="ai-ad_frame"
-        title="advertisement"
-        width={728}
-        height={90}
-        scrolling="no"
-        sandbox="allow-scripts allow-popups allow-same-origin allow-popups-to-escape-sandbox"
-        srcDoc={AD_SRCDOC}
-      />
-    </div>
-  )
-}
-
 function AiChat({ onNavigate, accountId }: AiProps & { accountId: number }) {
   const chatsKey = `${CHATS_KEY}:${accountId}`
   const usageKey = `${USAGE_KEY}:${accountId}`
@@ -790,7 +767,6 @@ function AiChat({ onNavigate, accountId }: AiProps & { accountId: number }) {
                       )}
                     </div>
                     </div>
-                    {message.content && !(busy && index === messages.length - 1) && <AdBanner />}
                   </Fragment>
                 ),
               )}

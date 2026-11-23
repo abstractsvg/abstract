@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'node:http'
 export type HcaptchaConfig = {
   hcaptchaSiteKey?: string
   hcaptchaSecretKey?: string
+  hcaptchaHostname?: string
 }
 
 export const hcaptchaReady = (config: HcaptchaConfig) => Boolean(config.hcaptchaSiteKey && config.hcaptchaSecretKey)
@@ -31,8 +32,12 @@ export async function verifyHcaptcha(token: string, request: IncomingMessage, co
       body,
       signal: AbortSignal.timeout(8000),
     })
-    const data = (await result.json()) as { success?: boolean }
-    return result.ok && data.success === true
+    const data = (await result.json()) as { success?: boolean; hostname?: string }
+    if (!result.ok || data.success !== true) return false
+    // When a domain is pinned, the captcha must have been solved on it. The sitekey
+    // is public, so this blocks tokens farmed with it on some other origin.
+    if (config.hcaptchaHostname && data.hostname !== config.hcaptchaHostname) return false
+    return true
   } catch {
     return false
   }

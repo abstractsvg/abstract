@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { COLLECTIONS, loadGames, prepareGame, storeSave, type Collection, type Game } from '../gmshelf'
+import { COLLECTIONS, gameUrl, loadGames, type Collection, type Game } from '../gmshelf'
+import { startProxy, type ProxyFrame } from '../proxy'
 import { BackIcon, FullscreenIcon, ReloadIcon, SearchIcon, ShuffleIcon } from './icons'
 import './games.css'
+
+let gameTabSeq = 90000
 
 const PAGE = 60
 
@@ -19,17 +22,32 @@ function Cover({ game }: { game: Game }) {
 
 function Player({ game, onClose }: { game: Game; onClose: () => void }) {
   const stageRef = useRef<HTMLDivElement>(null)
-  const frameRef = useRef<HTMLIFrameElement>(null)
+  const holderRef = useRef<HTMLDivElement>(null)
+  const [tabId] = useState(() => gameTabSeq++)
   const [attempt, setAttempt] = useState(0)
-  const [doc, setDoc] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    const holder = holderRef.current
+    if (!holder) return
     let cancelled = false
-    prepareGame(game).then(
-      (html) => {
-        if (!cancelled) setDoc(html)
+    let frame: ProxyFrame | null = null
+    setLoaded(false)
+    setError('')
+    startProxy().then(
+      (engine) => {
+        if (cancelled) return
+        frame = engine.createFrame(tabId, () => {})
+        const iframe = frame.iframe
+        iframe.className = 'player__frame'
+        iframe.title = game.name
+        iframe.allow = 'autoplay; fullscreen; gamepad; clipboard-write'
+        iframe.addEventListener('load', () => {
+          if (!cancelled) setLoaded(true)
+        })
+        holder.replaceChildren(iframe)
+        frame.go(gameUrl(game))
       },
       (reason: unknown) => {
         if (!cancelled) setError(messageOf(reason))
@@ -37,19 +55,12 @@ function Player({ game, onClose }: { game: Game; onClose: () => void }) {
     )
     return () => {
       cancelled = true
+      frame?.destroy()
+      holder.replaceChildren()
     }
-  }, [game, attempt])
-
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.source === frameRef.current?.contentWindow) storeSave(game, event.data)
-    }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
-  }, [game])
+  }, [game, tabId, attempt])
 
   const restart = () => {
-    setDoc(null)
     setLoaded(false)
     setError('')
     setAttempt((current) => current + 1)
@@ -75,18 +86,7 @@ function Player({ game, onClose }: { game: Game; onClose: () => void }) {
         </button>
       </div>
       <div ref={stageRef} className="player__stage">
-        {doc && (
-          <iframe
-            key={attempt}
-            ref={frameRef}
-            className="player__frame"
-            srcDoc={doc}
-            title={game.name}
-            sandbox="allow-scripts allow-pointer-lock allow-forms allow-modals"
-            allow="autoplay; fullscreen; gamepad"
-            onLoad={() => setLoaded(true)}
-          />
-        )}
+        <div ref={holderRef} className="player__holder" />
         {!loaded && (
           <div className={`player__loading ${error ? '' : 'player__loading--busy'}`} role={error ? 'alert' : undefined}>
             <span className="cover player__cover">

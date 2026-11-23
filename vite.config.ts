@@ -73,6 +73,7 @@ function chatServer(getChat: () => ReturnType<typeof createChat>): Plugin {
 
 function adminServer(getChat: () => ReturnType<typeof createChat>, ai: AiConfig): Plugin {
   const admin = {
+    isOwner: (request: IncomingMessage) => getChat().isOwner(request),
     isAdmin: (request: IncomingMessage) => getChat().isAdmin(request),
     userId: (request: IncomingMessage) => getChat().getUserId(request),
   }
@@ -111,10 +112,14 @@ export default defineConfig(({ mode }) => {
   let chat: ReturnType<typeof createChat> | null = null
   const getChat = () => {
     chat ??= createChat(resolve(env.CHAT_DB_PATH || 'data/chat.db'), {
+      moderationKey: env.ai_key,
       owners: (env.CHAT_OWNERS ?? '').split(','),
       sdkDir: resolve('sdk'),
       siteName: env.CHAT_SITE_NAME,
       publicUrl: env.CHAT_PUBLIC_URL,
+      hcaptchaSiteKey: env.ai_hcaptcha_site_key,
+      hcaptchaSecretKey: env.ai_hcaptcha_secret_key,
+      hcaptchaHostname: env.ai_hcaptcha_hostname,
     })
     return chat
   }
@@ -125,6 +130,7 @@ export default defineConfig(({ mode }) => {
     usageFile: env.ai_usage_file || 'data/ai-user-token-usage.json',
     hcaptchaSiteKey: env.ai_hcaptcha_site_key,
     hcaptchaSecretKey: env.ai_hcaptcha_secret_key,
+    hcaptchaHostname: env.ai_hcaptcha_hostname,
     getUserId: (request: IncomingMessage) => getChat().getUserId(request),
   }
   return {

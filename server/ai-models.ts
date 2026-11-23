@@ -2,6 +2,8 @@ export type Provider = 'deepai'
 
 export const PROVIDERS: { name: Provider; base: string }[] = [{ name: 'deepai', base: 'https://api.deepai.org' }]
 
+export const CHAT_ENDPOINT = `${PROVIDERS[0].base}/hacking_is_a_serious_crime`
+
 export const DEFAULT_MODEL = 'standard'
 
 export const MODELS: { id: string; label: string }[] = [

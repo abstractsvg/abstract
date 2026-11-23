@@ -124,3 +124,16 @@
     padding: 32px 16px 32px 72px;
   }
 }
+
+.home .ad-banner {
+  margin-top: 24px;
+}
+
+.home__policies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 0.95rem;
+}
+.home__policies a, .auth_hint a, .chat-composer a { color: inherit; text-decoration: underline; }

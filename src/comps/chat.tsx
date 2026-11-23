@@ -118,7 +118,7 @@ const firstLocalId = (messages: ChatMessage[]) => localId(messages.find((message
 const authorKey = (message: ChatMessage) =>
   message.remote ? `${message.remote.link}:${message.author.name}` : String(message.author.id)
 
-const roomName = (room: ChatRoom) => (room.kind === 'room' ? room.name : room.with ? displayName(room.with) : 'someone')
+const roomName = (room: ChatRoom) => (room.kind === 'room' ? room.name : room.participants.map(displayName).join(', ') || 'direct message')
 
 const escapeName = (name: string) => name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
 
@@ -536,6 +536,7 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
+  const [groupRecipients, setGroupRecipients] = useState<ChatUser[] | null>(null)
   const [results, setResults] = useState<ChatUser[]>([])
   const [mentionQuery, setMentionQuery] = useState<string | null>(null)
   const [mentionUsers, setMentionUsers] = useState<ChatUser[]>([])
@@ -731,6 +732,7 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
     setRooms((list) =>
       list.map((room) => ({
         ...room,
+        participants: room.participants.map(patch),
         with: room.with ? patch(room.with) : null,
         last: room.last ? { ...room.last, author: patch(room.last.author) } : null,
       })),
@@ -886,11 +888,12 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
     } catch {}
   }
 
-  const openDm = async (name: string) => {
+  const openDm = async (name: string | string[]) => {
     try {
       const { room } = await chatApi.openDm(name)
       setRooms((list) => (list.some((item) => item.id === room.id) ? list : [...list, room]))
       setQuery('')
+      setGroupRecipients(null)
       select(room.id)
     } catch (reason) {
       setError(messageOf(reason))
@@ -1190,7 +1193,7 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
         {room.kind === 'room' ? (
           room.locked ? <LockIcon className="chat-room_icon" /> : <HashIcon className="chat-room_icon" />
         ) : (
-          <Avatar user={room.with ?? { name: '?', avatar: null }} size="sm" />
+          <Avatar user={room.with ?? { name: 'Group', avatar: null }} size="sm" />
         )}
         <span className="chat-room_text">
           <span className="chat-room_name">{roomName(room)}</span>
@@ -1232,12 +1235,24 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
         </div>
 
         <div className="chat-find">
+          <button type="button" className="chat-side_friends" aria-pressed={groupRecipients !== null}
+            onClick={() => { setGroupRecipients(groupRecipients === null ? [] : null); setQuery('') }}>
+            {groupRecipients === null ? 'New group DM' : 'Cancel group DM'}
+          </button>
+          {groupRecipients !== null && <div className="chat-group-recipients">
+            {groupRecipients.map(person => <button type="button" className="chat-side_friends" key={person.id}
+              aria-label={`Remove ${person.name}`} onClick={() => setGroupRecipients(groupRecipients.filter(item => item.id !== person.id))}>
+              @{person.name} ×
+            </button>)}
+            <button type="button" className="chat-side_friends" disabled={groupRecipients.length < 2}
+              onClick={() => void openDm(groupRecipients.map(person => person.name))}>Start group DM</button>
+          </div>}
           <label className="chat-find_field">
             <SearchIcon className="chat-find_icon" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="message someone by username"
+              placeholder={groupRecipients === null ? 'message someone by username' : 'find people to add'}
               aria-label="find a user"
               autoComplete="off"
               spellCheck={false}
@@ -1247,7 +1262,11 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
             <div className="chat-find_results">
               {results.length === 0 && <p className="chat-find_empty">no one found</p>}
               {results.map((user) => (
-                <button key={user.id} type="button" className="chat-find_result" onClick={() => void openDm(user.name)}>
+                <button key={user.id} type="button" className="chat-find_result" disabled={user.id === me.id || !!groupRecipients?.some(person => person.id === user.id)}
+                  onClick={() => {
+                    if (groupRecipients === null) void openDm(user.name)
+                    else { setGroupRecipients([...groupRecipients, user]); setQuery('') }
+                  }}>
                   <Avatar user={user} size="sm" />
                   <span className="chat-find_names">
                     <span className="chat-find_display">{displayName(user)}</span>
@@ -1339,12 +1358,13 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
               {active.kind === 'room' ? (
                 active.locked ? <LockIcon className="chat-main_hash" /> : <HashIcon className="chat-main_hash" />
               ) : (
-                <Avatar user={active.with ?? { name: '?', avatar: null }} size="sm" />
+                <Avatar user={active.with ?? { name: 'Group', avatar: null }} size="sm" />
               )}
               <h1 className="chat-main_name">{roomName(active)}</h1>
               <span className="chat-main_meta">
                 {active.kind === 'room'
                   ? active.topic
+                  : active.participants.length > 1 ? `${active.participants.length + 1} members`
                   : active.with && online.includes(active.with.id)
                     ? 'online'
                     : 'offline'}
@@ -1521,6 +1541,7 @@ function ChatRooms({ me, onMeChange, onSignedOut, onNavigate, onOpenProfile }: R
             </div>
           )}
 
+          <small>Admins can read channel messages, DMs and group DMs. <a href="/privacy.html">Privacy notice</a></small>
           <div className={`chat-composer_box ${replyTo ? 'chat-composer_box--reply' : ''}`}>
             <textarea
               ref={inputRef}

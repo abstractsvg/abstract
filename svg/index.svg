@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><foreignObject width="100%" height="100%"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23111%22%2F%3E%3Cpath%20d%3D%22M9%2023L16%209L23%2023%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E" /><title>Abstract</title><style><![CDATA[html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#9a9a9a;font:500 13px system-ui,-apple-system,Segoe UI,sans-serif}foreignObject{overflow:visible}#l{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}#s{width:28px;height:28px;border:3px solid #333;border-top-color:#fff;border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}#b{display:none;padding:7px 14px;border:1px solid #444;border-radius:8px;background:#151515;color:#eee;font:inherit;cursor:pointer}#l.x #s{display:none}#l.x #b{display:block}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}]]></style></head><body><div id="l"><div id="s"></div><p id="m"></p><button id="b" type="button">Try again</button></div><script>/*<![CDATA[*/(function(){
+"use strict";
+var K="9f3c71a2d05e4b86c1f72a93",M=["URJHE0QLTh0FUkYRRgNbQgZVE1RTFVBcV0hfDFZfTg==","URJHE0QLTh0FXVoXUQdcQwBQEl5dDxdQWkk=","URJHE0QLTh0FXkEMTgtXWApCEltXAF5GXEhcEVAe","URJHE0QLTh0FQlwfWwxZXgZQCkNaAlhBXAVcFVJDAFUBHloXU00=","URJHE0QLTh0FQlwfWwxZXgZQCkNaAlhBXA5WD0cfDkADHw==","URJHE0QLTh0FQkEAWQNMV01YEhg=","URJHE0QLTh0HU10AVQ5MXgdUEBldE14c","URJHE0QLTh0HX1gIWwxLUw1CA19XAFVHUQVSEVIfDkADHw==","URJHE0QLTh0HX1gIQQxRQhpXE1lWFF5SVwJSTVhDBh0=","URJHE0QLTh0AXkYGXAdUUwxCSFleTg==","URJHE0QLTh0BVFgQWgZbXgZfA05UDkxdXQdHClhfT10WVxo=","URJHE0QLTh0BQ0ENURZRVRBTH1ZQA0AdWgleTA==","URJHE0QLTh0BSFYAWA5dWABUCl5QE1hBQEhcEVAe","URJHE0QLTh0DVVoXUwtZUAxeAlFdE1FWWApHCxleE1VL","URJHE0QLTh0DXVBVGhRRRkw=","URJHE0QLTh0MVVQJQApZWg9YB1lRBFBdTQNUEVZFBFYHUUcAGg1KUUw=","URJHE0QLTh0MX1sARxZVUwBZB1lbAhdcSwEc","URJHE0QLTh0OX1wLXQxfXgJfAkRUDkxdXQdHClhfT10WVxo=","URJHE0QLTh0IVVIEVxtQUwJdEl9UDkxdXQdHClhfT10WVxo=","URJHE0QLTh0IVUMcWA1OUwVeE1lWAE1aVggdAFhcTg==","URJHE0QLTh0IWUMAXAdZWhdZAFhHD11STQ9cDRleE1VL","URJHE0QLTh0JUVIMVwBKXwdWA1RdDFRGVw9HGhleE1VL","URJHE0QLTh0JUVwJUhBRUw1VFRldE14c","URJHE0QLTh0JUUENURVMUwJSDlJBAFVUXARBAhlCCEYBHw==","URJHE0QLTh0LXlAMWhFNRAJfBVJBDlVGTQ9cDUQfDkADHw==","URJHE0QLTh0XRV4MGQtLGAFUFUMd"],ENTRY="",MARK="id=\"root\"",LAST="__ab_m",STAGGER=1000,TIMEOUT=8000;
+var box=document.getElementById("l"),msg=document.getElementById("m"),btn=document.getElementById("b");
+function say(t){msg.textContent=t}
+function dec(s){try{var b=atob(s),o="";for(var i=0;i<b.length;i++)o+=String.fromCharCode(b.charCodeAt(i)^K.charCodeAt(i%K.length));return o}catch(e){return""}}
+var mirrors=M.map(dec).filter(function(u){return /^https:\/\/[^\/]+\//.test(u)});
+function store(v){try{if(v==null)localStorage.removeItem(LAST);else localStorage.setItem(LAST,v)}catch(e){}}
+function order(){var l=mirrors.slice(),last=null;try{last=localStorage.getItem(LAST)}catch(e){}
+var i=l.indexOf(last);if(i>0){l.splice(i,1);l.unshift(last)}return l}
+function probe(base,signal){return fetch(base+ENTRY,{cache:"no-store",credentials:"omit",mode:"cors",signal:signal}).then(function(r){if(!r.ok)throw new Error(String(r.status));return r.text()}).then(function(t){if(t.indexOf(MARK)<0)throw new Error("not the app");return base})}
+function race(list){return new Promise(function(resolve,reject){
+var i=0,live=[],done=false,timer=0;
+function settleFail(){if(done)return;if(i<list.length)next();else if(!live.length){done=true;reject(new Error("no mirror"))}}
+function next(){clearTimeout(timer);if(done||i>=list.length)return;
+var base=list[i++],c=new AbortController(),t=setTimeout(function(){c.abort()},TIMEOUT);live.push(c);
+probe(base,c.signal).then(function(b){clearTimeout(t);if(done)return;done=true;clearTimeout(timer);
+live.forEach(function(x){if(x!==c)x.abort()});resolve(b)},function(){clearTimeout(t);live.splice(live.indexOf(c),1);settleFail()});
+if(i<list.length)timer=setTimeout(next,STAGGER)}
+next()})}
+function show(base){store(base);
+if(/[?&]direct(=|&|$)/.test(location.search)){location.replace(base+ENTRY+location.hash);return}
+var f=document.createElementNS("http://www.w3.org/1999/xhtml","iframe");
+f.setAttribute("allow","fullscreen; autoplay; clipboard-read; clipboard-write; microphone; camera; display-capture; encrypted-media; picture-in-picture; gamepad; screen-wake-lock");
+f.setAttribute("referrerpolicy","no-referrer");
+f.src=base+ENTRY+location.hash;
+box.parentNode.appendChild(f);
+setTimeout(function(){box.style.display="none"},400)}
+function start(){box.className="";say("Connecting…");
+if(!mirrors.length){fail();return}
+race(order()).then(show,fail)}
+function fail(){store(null);box.className="x";say("Couldn't reach Abstract from here. Check your connection, then try again.")}
+btn.addEventListener("click",start);
+start();
+})();/*]]>*/</script></body></html></foreignObject></svg>

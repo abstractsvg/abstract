@@ -120,6 +120,9 @@ function AuthCard({ onSignedIn, note }: AuthCardProps) {
         </label>
 
         {mode === 'register' && (
+          <p className="auth_hint">By creating an account, you agree to the <a href="/terms.html">Terms of Service</a>. Read our <a href="/privacy.html">Privacy Notice</a>. </p>
+        )}
+        {mode === 'register' && (
           <p className="auth_hint">3-20 letters, numbers, dots, dashes or underscores. passwords need 8+ characters.</p>
         )}
         {mode !== 'recover' && captchaReady && !captchaSiteKey && (

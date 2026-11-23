@@ -10,6 +10,7 @@ import {
 
 export type AiAdminConfig = {
   ai: AiConfig
+  isOwner: (request: IncomingMessage) => boolean
   isAdmin: (request: IncomingMessage) => boolean
   userId: (request: IncomingMessage) => number | null
   userName: (id: number) => string | null
@@ -66,6 +67,9 @@ export async function handleAiAdmin(request: IncomingMessage, response: ServerRe
     const path = url.pathname.replace(/^\/api\/admin\/ai\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
     const method = request.method ?? 'GET'
 
+    if (method === 'POST' && (path[0] === 'limit' || (path[0] === 'users' && path[2] === 'budget')) && !config.isOwner(request)) {
+      return reply(response, 403, { error: 'owner access required' })
+    }
     if (method === 'GET' && path[0] === 'overview') return reply(response, 200, overview())
 
     if (method === 'POST' && path[0] === 'models' && path[1]) {

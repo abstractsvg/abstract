@@ -39,6 +39,7 @@ export type ChatRoom = {
   topic: string
   category: string
   locked: boolean
+  participants: ChatUser[]
   with: ChatUser | null
   unread: number
   last: ChatMessage | null
@@ -128,6 +129,15 @@ export type AdminUser = {
   online: boolean
 }
 
+export type AdminMessage = {
+  id: number
+  conversation: string
+  author: string
+  body: string
+  created: number
+  edited: number | null
+}
+
 export type AdminOverview = {
   me: { id: number; role: ChatRole }
   stats: { users: number; online: number; messages: number; rooms: number }
@@ -213,7 +223,10 @@ export const chatApi = {
   typing: (room: number) => call<{ ok: true }>(`rooms/${room}/typing`, {}),
   remove: (id: number) => call<{ ok: true }>(`messages/${id}`, undefined, 'DELETE'),
   users: (query: string) => call<{ users: ChatUser[] }>(`users?q=${encodeURIComponent(query)}`),
-  openDm: (name: string) => call<{ room: ChatRoom }>('dms', { name }),
+  openDm: (recipients: string | string[]) => call<{ room: ChatRoom }>('dms',
+    typeof recipients === 'string' ? { name: recipients } : { names: recipients }),
+  adminMessages: (before?: number) => call<{ messages: AdminMessage[]; more: boolean }>(
+    'admin/messages' + (before ? '?before=' + before : '')),
   adminOverview: () => call<AdminOverview>('admin/overview'),
   announce: (text: string) => call<{ ok: true; rooms: number }>('admin/announce', { text }),
 }

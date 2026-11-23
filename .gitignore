@@ -17,12 +17,14 @@ refract-partner.env
 graphify-out
 errors.txt
 server/music
+vendor/webblox/engine
 
 public/scram
 public/baremux
 public/libcurl
 public/stomp
 public/epoxy
+public/controller
 
 .vscode/*
 !.vscode/extensions.json

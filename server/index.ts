@@ -1,8 +1,10 @@
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { handleAiAdmin } from './ai-admin.ts'
 import { handleAiChat, handleAiModels, type AiConfig } from './ai.ts'
+import { BLOX_PREFIX, createBloxHandler } from './blox.ts'
 import { createChat } from './chat.ts'
 import { handleGameProxy } from './games.ts'
 import { handleMullvadLocations, handleMullvadUpgrade } from './mullvad.ts'
@@ -22,16 +24,19 @@ const ai: AiConfig = {
   usageFile: process.env.ai_usage_file || 'data/ai-user-token-usage.json',
   hcaptchaSiteKey: process.env.ai_hcaptcha_site_key,
   hcaptchaSecretKey: process.env.ai_hcaptcha_secret_key,
+  hcaptchaHostname: process.env.ai_hcaptcha_hostname,
   getUserId: () => null,
 }
 const musicUpstream = process.env.MUSIC_UPSTREAM || DEFAULT_MUSIC_UPSTREAM
 const handleChat = createChat(resolve(process.env.CHAT_DB_PATH || resolve(import.meta.dirname, '../data/chat.db')), {
+  moderationKey: process.env.ai_key,
   owners: (process.env.CHAT_OWNERS ?? '').split(','),
   sdkDir: resolve(import.meta.dirname, '../sdk'),
   siteName: process.env.CHAT_SITE_NAME,
   publicUrl: process.env.CHAT_PUBLIC_URL,
   hcaptchaSiteKey: process.env.ai_hcaptcha_site_key,
   hcaptchaSecretKey: process.env.ai_hcaptcha_secret_key,
+  hcaptchaHostname: process.env.ai_hcaptcha_hostname,
 })
 ai.getUserId = (request) => handleChat.getUserId(request)
 const handleOps = (request: IncomingMessage, response: ServerResponse) =>
@@ -39,12 +44,14 @@ const handleOps = (request: IncomingMessage, response: ServerResponse) =>
     cloudflareToken: process.env.CLOUDFLARE_API_TOKEN,
     spaceshipApiKey: process.env.SPACESHIP_API_KEY,
     spaceshipApiSecret: process.env.SPACESHIP_API_SECRET,
+    isOwner: (incoming) => handleChat.isOwner(incoming),
     isAdmin: (incoming) => handleChat.isAdmin(incoming),
     userId: (incoming) => handleChat.getUserId(incoming),
   })
 const handleAdminAi = (request: IncomingMessage, response: ServerResponse) =>
   handleAiAdmin(request, response, {
     ai,
+    isOwner: (incoming) => handleChat.isOwner(incoming),
     isAdmin: (incoming) => handleChat.isAdmin(incoming),
     userId: (incoming) => handleChat.getUserId(incoming),
     userName: (id) => handleChat.nameOf(id),
@@ -54,6 +61,15 @@ const handleAdminUpdates = (request: IncomingMessage, response: ServerResponse) 
 const root = resolve(import.meta.dirname, '../dist')
 const assets = resolve(root, 'assets')
 const port = Number(process.env.PORT) || 8080
+
+// Roblox web client at /blox/ (cross-origin isolated). Host files live in
+// webblox/, the engine in vendor/webblox/engine/ (fetched on the server by
+// scripts/fetch-webblox.mjs; anything missing streams from Roblox's CDN).
+const handleBlox = createBloxHandler({
+  host: resolve(import.meta.dirname, '../webblox'),
+  engine: process.env.WEBBLOX_ENGINE || resolve(import.meta.dirname, '../vendor/webblox/engine'),
+  epoxy: fileURLToPath(import.meta.resolve('@mercuryworkshop/epoxy-transport')),
+})
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -68,19 +84,24 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-// Cross-origin isolation, for proxied sites that need SharedArrayBuffer (they send COOP same-origin
-// and COEP, Blockshooter for one). Isolation blocks cross-origin content that sends no CORP (hCaptcha,
-// game frames, ads), so the app's own pages are isolated only as the browser's isolated page
-// (/?isolated), which the client opens when a proxied site asks for it (public/sw.js, src/proxy.ts).
-// Every other file sends COEP require-corp: the isolated page's workers and frames (the proxy
-// runtimes', the service worker) are blocked without it. COEP on a script, style or image is ignored.
-const APP_PAGES = new Set([resolve(root, 'index.html'), resolve(root, 'background.html')])
+const PUBLISHERS = new Set([
+  'abstracteducation.loan', 'amoreeducation.cc', 'antizionistleague.org', 'arizonahealthcarecoverage.org',
+  'arizonahealthcarehelp.org', 'artemata.it', 'cchealthdev.org', 'commonsensehealthcare.org',
+  'communityfunduganda.org', 'dnscheleos.nl', 'edmundcheneyfoundation.org', 'estheticsbyabby.com',
+  'excellencelibrary.org', 'georgiafoodforhealth.org', 'healthallianceintegratedcare.org', 'honestmechanic.org',
+  'joininghandsfoundation.org', 'legacyhealthfoundation.org', 'levylovefoundation.com', 'livehealthfoundation.org',
+  'magicbridgecommunity.org', 'mailfriends.org', 'mathewteachesalgebra.site', 'oneinsurancesolutions.org',
+  'suki-is.best',
+])
 
-function setIsolationHeaders(response: ServerResponse, file: string, search: URLSearchParams) {
-  if (!APP_PAGES.has(file)) return void response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
-  if (!search.has('isolated')) return
-  response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
-  response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+function hostOf(request: IncomingMessage) {
+  const raw = String(request.headers['x-forwarded-host'] ?? request.headers.host ?? '')
+  return raw.split(',')[0].split(':')[0].trim().toLowerCase().replace(/^www\./, '')
+}
+
+function revTag(request: IncomingMessage) {
+  const host = hostOf(request)
+  return PUBLISHERS.has(host) ? `<script src="//js.rev.iq/${host}" defer></script>` : ''
 }
 
 function findFile(pathname: string) {
@@ -93,7 +114,7 @@ function findFile(pathname: string) {
 }
 
 createServer((request, response) => {
-  const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
+  const { pathname } = new URL(request.url ?? '/', 'http://localhost')
   const startedAt = Date.now()
   if (pathname !== '/api/admin/ops/logs' && pathname !== '/api/chat/events') {
     response.once('finish', () => {
@@ -115,10 +136,20 @@ createServer((request, response) => {
   if (pathname.startsWith('/api/music/')) return proxyMusic(musicUpstream, request, response)
   if (pathname === '/api/mullvad/locations') return void handleMullvadLocations(request, response)
   if (pathname.startsWith('/api/gm/')) return void handleGameProxy(request, response)
+  if (pathname === '/blox' ) return void response.writeHead(308, { location: '/blox/' }).end()
+  if (pathname.startsWith(BLOX_PREFIX)) return void handleBlox(request, response, pathname)
   const file = findFile(pathname) ?? resolve(root, 'index.html')
   response.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
   response.setHeader('Access-Control-Allow-Origin', '*')
-  setIsolationHeaders(response, file, searchParams)
+  if (extname(file) === '.html') {
+    response.setHeader('Cache-Control', 'no-cache')
+    try {
+      response.end(readFileSync(file, 'utf8').replace('<!--reviq-->', revTag(request)))
+    } catch {
+      response.destroy()
+    }
+    return
+  }
   if (file.startsWith(assets + sep)) {
     response.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
   }
@@ -130,4 +161,4 @@ createServer((request, response) => {
     if (handleMullvadUpgrade(request, socket, head)) return
     if (!handleWispUpgrade(request, socket, head)) socket.end()
   })
-  .listen(port, process.env.HOST || '127.0.0.1', () => console.log(`abstract is running on http://localhost:${port}`))
+  .listen(port, () => console.log(`abstract is running on http://localhost:${port}`))
