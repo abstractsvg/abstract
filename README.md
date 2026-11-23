@@ -9,11 +9,37 @@ the front proxy on amph (abulxt's `deploy/openresty`) returns 403 for them too.
 The key is abulxt's `gateKeys.wisp`, so the old abulxt static builds' `/wisp/<key>/` keeps working.
 Set it in `.env.local` as `VITE_WISP_KEY`. The build bakes it into the client and the server reads
 it at runtime, so rebuild and restart after changing it. Never commit it. The key ships in the
-client bundle in plain text, so it keeps out other sites and casual scanners. It does not keep out
-anyone who loads the page. Leave it unset for local development, and every path is accepted.
+client bundle (inside estrogen's VM bytecode, but readable by anyone who runs the page), so it keeps
+out other sites and casual scanners. It does not keep out anyone who loads the page. The Roblox host
+page (`/blox/`, `webblox/host.js`) is not built by Vite; `server/blox.ts` fills its `RELAY_PATH` with
+the keyed path as it serves it. Leave it unset for local development, and every path is accepted.
 
 The server listens on `127.0.0.1` (`HOST` overrides it), so the relay is reachable only through
 the front proxy.
+
+## Build protection (estrogen)
+
+`npm run build` runs `tsc -b`, `vite build`, then `estrogen -c estrogen.toml dist`
+([@sysce/estrogen](https://www.npmjs.com/package/@sysce/estrogen), pinned to 0.5.5). estrogen
+rewrites `dist/` in place: every served `.js`, `.mjs` and `.cjs` (the app chunks, `sw.js`, and the
+proxy transports copied into `public/`) is compiled to its bytecode VM, with one shared runtime at
+the root of `dist/`. Nothing is renamed, so the fixed paths (`/scram/`, `/controller/`, `/stomp/`,
+...) still work. Three functions in `controller/controller.api.js` keep their source text, because
+Scramjet stringifies its codec and rebuilds it with `Function()`; the build prints them.
+
+- `npm run build:native` builds without estrogen, for debugging. Never deploy it.
+- `npm run check:protect` runs estrogen's passes and canary check over `dist/` without writing.
+- estrogen skips files it already wrote, so run it once over a fresh `vite build`, never twice.
+- Bundler source maps never ship: estrogen strips `sourceMappingURL` and writes no map.
+
+Files served outside `dist/` are not protected: `webblox/` (the `/blox/` host page) and `svg/`.
+
+## Cross-origin isolated browsing (not ported to Scramjet 2)
+
+The isolated browser page (`/?isolated`, for proxied sites that send COOP and COEP and need
+`SharedArrayBuffer`, Blockshooter for one) was built on Scramjet 1's service worker hooks. The move to
+the Scramjet 2 controller (`controller.sw.js`, `src/scramjet-engine.ts`) dropped it, so those sites
+do not get `SharedArrayBuffer` on Scramjet. Porting it needs the controller's response hook.
 
 ## hCaptcha setup
 

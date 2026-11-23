@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && estrogen -c estrogen.toml dist",
     "lint": "oxlint",
     "preview": "vite preview",
-    "start": "node server/index.ts"
+    "start": "node server/index.ts",
+    "build:native": "tsc -b && vite build",
+    "check:protect": "estrogen -c estrogen.toml --check dist"
   },
   "dependencies": {
     "@mercuryworkshop/bare-mux": "^2.1.9",
@@ -26,6 +28,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@sysce/estrogen": "0.5.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

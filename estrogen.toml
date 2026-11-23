@@ -1,0 +1,19 @@
+# estrogen (@sysce/estrogen) over the Vite output: `npm run build` runs it on dist/ after
+# `vite build`. Every served JavaScript file goes to the bytecode VM, the app chunks and the
+# proxy transports in public/ alike (scram, controller, baremux, epoxy, libcurl, stomp).
+# Scramjet stringifies its codec functions and rebuilds them with Function(); estrogen keeps
+# their source text for that.
+#
+# The transport files keep their fixed names (sw.js imports /controller/controller.sw.js, the
+# app loads /scram/scramjet.js), so nothing is renamed: proxy.names is a sentinel that never
+# occurs in the build (an empty list costs estrogen a slow empty regex), and the vendor glob
+# matches nothing, so no file takes the rename-only vendor pass.
+#
+# estrogen skips files it already wrote, so run it over a fresh `vite build`, never twice.
+[options]
+module_globs = ['assets/*.js']
+shared_runtime = true
+
+[proxy]
+names = ['__estrogen_abstract_vm_sentinel__']
+vendor = ['**/__estrogen_no_vendor__/**']
