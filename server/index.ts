@@ -122,6 +122,13 @@ function setIsolationHeaders(response: ServerResponse, file: string, isolated: b
   if (extname(file) !== '.html') response.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
 }
 
+// The ad tag goes where index.html has <!--reviq-->, at the end of <head>. estrogen's HTML minifier
+// strips comments and the optional </head> from the build, so on a built page it goes before </head>
+// or, without one, before <body>: still the end of <head>.
+function withAdTag(html: string, tag: string) {
+  return html.replace(/<!--reviq-->|<\/head>|<body\b/i, (match) => (match.startsWith('<!--') ? tag : `${tag}${match}`))
+}
+
 function findFile(pathname: string) {
   try {
     const file = resolve(root, `.${decodeURIComponent(pathname)}`)
@@ -165,7 +172,7 @@ createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-cache')
     try {
       // No ad tag on the isolated page: COEP blocks the partner's script, and the page shows only the browser.
-      response.end(readFileSync(file, 'utf8').replace('<!--reviq-->', isolated ? '' : revTag(request)))
+      response.end(withAdTag(readFileSync(file, 'utf8'), isolated ? '' : revTag(request)))
     } catch {
       response.destroy()
     }
