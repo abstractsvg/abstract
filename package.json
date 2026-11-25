@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && estrogen -c estrogen.toml dist",
+    "build": "tsc -b && node scripts/build.mjs --protect",
     "lint": "oxlint",
     "preview": "vite preview",
     "start": "node server/index.ts",
-    "build:native": "tsc -b && vite build",
+    "build:native": "tsc -b && node scripts/build.mjs",
+    "test": "node --test server/*.test.ts scripts/*.test.mjs",
     "check:protect": "estrogen -c estrogen.toml --check dist"
   },
   "dependencies": {

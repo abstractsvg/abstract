@@ -1,5 +1,5 @@
-# estrogen (@sysce/estrogen) over the Vite output: `npm run build` runs it on dist/ after
-# `vite build`. Every served JavaScript file goes to the bytecode VM, the app chunks and the
+# estrogen (@sysce/estrogen) over fresh Vite output, verified before publishing to dist/.
+# Every served JavaScript file goes to the bytecode VM, the app chunks and the
 # proxy transports in public/ alike (scram, controller, baremux, epoxy, libcurl, stomp).
 # Scramjet stringifies its codec functions and rebuilds them with Function(); estrogen keeps
 # their source text for that.
@@ -11,7 +11,7 @@
 #
 # estrogen skips files it already wrote, so run it over a fresh `vite build`, never twice.
 [options]
-module_globs = ['assets/*.js']
+module_globs = ['assets/**/*.js']
 shared_runtime = true
 
 [proxy]

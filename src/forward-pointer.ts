@@ -15,7 +15,9 @@ export function useForwardPointer(
     const frame = frameRef.current
     if (!enabled || !frame) return
 
-    const forward = (event: Event) => {
+    const pending = new Map<string, MouseEvent>()
+    let animation = 0
+    const dispatch = (event: Event) => {
       const view = frame.contentWindow as FrameWindow | null
       const doc = frame.contentDocument
       if (!view || !doc || !(event instanceof MouseEvent)) return
@@ -53,7 +55,28 @@ export function useForwardPointer(
       target.dispatchEvent(copy)
     }
 
+    const flush = () => {
+      cancelAnimationFrame(animation)
+      animation = 0
+      for (const event of pending.values()) dispatch(event)
+      pending.clear()
+    }
+
+    const forward = (event: Event) => {
+      if (!(event instanceof MouseEvent)) return
+      if (event.type === 'pointermove' || event.type === 'mousemove') {
+        pending.set(event.type, event)
+        if (!animation) animation = requestAnimationFrame(flush)
+      } else {
+        flush()
+        dispatch(event)
+      }
+    }
+
     const leave = () => {
+      cancelAnimationFrame(animation)
+      animation = 0
+      pending.clear()
       const view = frame.contentWindow as FrameWindow | null
       const doc = frame.contentDocument
       if (!view || !doc) return
@@ -66,6 +89,8 @@ export function useForwardPointer(
     for (const type of MOVES) window.addEventListener(type, forward, { capture: true, passive: true })
     document.documentElement.addEventListener('pointerleave', leave)
     return () => {
+      cancelAnimationFrame(animation)
+      pending.clear()
       for (const type of MOVES) window.removeEventListener(type, forward, { capture: true })
       document.documentElement.removeEventListener('pointerleave', leave)
     }

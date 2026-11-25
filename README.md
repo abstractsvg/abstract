@@ -1,5 +1,9 @@
 # Abstract
 
+This directory is the source for the current production app at `/opt/abstract`.
+The repository's top-level `main/`, infrastructure and services are retained legacy components.
+Remote-desktop development belongs on `abstract-rdp`, not in this production directory.
+
 ## Wisp relay key
 
 The browsing service's Wisp relay is keyed. The client connects to `/wisp/<key>/`, and with Mullvad
@@ -19,9 +23,10 @@ the front proxy.
 
 ## Build protection (estrogen)
 
-`npm run build` runs `tsc -b`, `vite build`, then `estrogen -c estrogen.toml dist`
-([@sysce/estrogen](https://www.npmjs.com/package/@sysce/estrogen), pinned to 0.5.5). estrogen
-rewrites `dist/` in place: every served `.js`, `.mjs` and `.cjs` (the app chunks, `sw.js`, and the
+`npm run build` runs `tsc -b` and [scripts/build.mjs](scripts/build.mjs) with protection enabled
+([@sysce/estrogen](https://www.npmjs.com/package/@sysce/estrogen), pinned to 0.5.8). It builds into
+a fresh temporary directory, protects the output and verifies coverage before publishing it to
+`dist/`. Every served `.js`, `.mjs` and `.cjs` (the app chunks, `sw.js`, and the
 proxy transports copied into `public/`) is compiled to its bytecode VM, with one shared runtime at
 the root of `dist/`. Nothing is renamed, so the fixed paths (`/scram/`, `/controller/`, `/stomp/`,
 ...) still work. Three functions in `controller/controller.api.js` keep their source text, because
@@ -29,8 +34,19 @@ Scramjet stringifies its codec and rebuilds it with `Function()`; the build prin
 
 - `npm run build:native` builds without estrogen, for debugging. Never deploy it.
 - `npm run check:protect` runs estrogen's passes and canary check over `dist/` without writing.
-- estrogen skips files it already wrote, so run it once over a fresh `vite build`, never twice.
+- The wrapper always protects fresh Vite output; estrogen skips already-protected files.
 - Bundler source maps never ship: estrogen strips `sourceMappingURL` and writes no map.
+
+Vite hashes files before protection changes their bytes. Each build therefore uses a fresh
+`assets/<release-id>/` namespace; never reuse a release path with different contents. Publication
+copies dependencies first and atomically replaces entry HTML last. Old chunks and shared runtimes
+remain available for cached pages. Deploy without deleting the existing `dist/` contents. Retained
+releases consume disk space; only prune them after their cache lifetime and active clients expire.
+Missing scripts, styles and asset paths return a non-cacheable 404, never the SPA document.
+
+Use Node 24.2 or newer. Run `npm test`, `npm run build` and `npm run check:protect` before deployment.
+The `Check Abstract app` workflow validates this directory; it does not deploy. The legacy deployment
+workflow triggers only for legacy source/infrastructure changes or an explicit manual dispatch.
 
 Files served outside `dist/` are not protected: `webblox/` (the `/blox/` host page) and `svg/`.
 
@@ -74,7 +90,18 @@ The site key is public and is served to the browser. The secret stays in `.env.l
 
 Chat checks new local room posts, direct messages, edits and announcements before saving or broadcasting them. The server can send anonymous requests or use the optional `ai_key` credential. The moderator requests `gpt-6-luna` using the existing DeepAI chat transport. Only an explicit ALLOW releases the message. Provider errors, timeouts and unrecognized responses return a retryable error. Verify both an allowed message and a policy violation against your DeepAI account before rollout. The same message policy covers linked-channel text before display. Admins and owners can page through stored channel, direct and group messages. System information, Wisp details and AI budget changes require an owner session.
 
-The public policies are at `/terms.html` and `/privacy.html`. Visitors can enable the existing home banner and Google Analytics independently. RevIQ onboarding still requires the approved domain, publisher-specific tag, consent integration and any seller records supplied for that account.
+The public policies are at `/terms.html` and `/privacy.html`. Participating public app pages share
+two RevIQ placements (`left-rail-1` and `right-rail-1`, both 300x250). There is no additional home
+banner. Wide layouts reserve a rail; smaller layouts put the units below the content. The script
+loads once, after the informational startup notice, not in background, legal or isolated-browser
+documents. Advertising opt-outs and Global Privacy Control prevent loading; analytics remains opt-in.
+The notice appears once per tab session and is shown before the existing update notice.
+
+RevIQ onboarding still requires the approved domain, publisher-specific tag, consent integration
+and seller records. Disable automatic anchor, interstitial, rewarded and custom overlay formats in
+the publisher configuration to enforce **two total ads**, rather than just two app placements.
+The [public management API](https://dash.rev.iq/api/v1/pub/docs) exposes token verification and revenue
+reporting, not ad-format configuration; its token cannot change those settings through that API.
 
 ## Admin operations integrations
 

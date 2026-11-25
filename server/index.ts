@@ -1,4 +1,4 @@
-import { createReadStream, readFileSync, statSync } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +11,7 @@ import { handleMullvadLocations, handleMullvadUpgrade } from './mullvad.ts'
 import { DEFAULT_MUSIC_UPSTREAM, proxyMusic } from './music.ts'
 import { handleOperations, recordServerLog } from './operations.ts'
 import { handleWispUpgrade } from './proxy.ts'
+import { findStaticFile } from './static.ts'
 import { handleUpdates, handleUpdatesAdmin } from './updates.ts'
 
 try {
@@ -101,7 +102,7 @@ function hostOf(request: IncomingMessage) {
 
 function revTag(request: IncomingMessage) {
   const host = hostOf(request)
-  return PUBLISHERS.has(host) ? `<script src="//js.rev.iq/${host}" defer></script>` : ''
+  return PUBLISHERS.has(host) ? `<meta name="abstract-ad-script" content="https://js.rev.iq/${host}">` : ''
 }
 
 // Cross-origin isolation, for proxied sites that need SharedArrayBuffer (they send COOP same-origin
@@ -129,15 +130,6 @@ function withAdTag(html: string, tag: string) {
   return html.replace(/<!--reviq-->|<\/head>|<body\b/i, (match) => (match.startsWith('<!--') ? tag : `${tag}${match}`))
 }
 
-function findFile(pathname: string) {
-  try {
-    const file = resolve(root, `.${decodeURIComponent(pathname)}`)
-    return file.startsWith(root + sep) && statSync(file).isFile() ? file : null
-  } catch {
-    return null
-  }
-}
-
 createServer((request, response) => {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const startedAt = Date.now()
@@ -163,7 +155,11 @@ createServer((request, response) => {
   if (pathname.startsWith('/api/gm/')) return void handleGameProxy(request, response)
   if (pathname === '/blox' ) return void response.writeHead(308, { location: '/blox/' }).end()
   if (pathname.startsWith(BLOX_PREFIX)) return void handleBlox(request, response, pathname)
-  const file = findFile(pathname) ?? resolve(root, 'index.html')
+  const file = findStaticFile(root, pathname)
+  if (!file) {
+    response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' })
+    return void response.end('Not found')
+  }
   response.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
   response.setHeader('Access-Control-Allow-Origin', '*')
   const isolated = searchParams.has('isolated')
@@ -172,7 +168,7 @@ createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-cache')
     try {
       // No ad tag on the isolated page: COEP blocks the partner's script, and the page shows only the browser.
-      response.end(withAdTag(readFileSync(file, 'utf8'), isolated ? '' : revTag(request)))
+      response.end(withAdTag(readFileSync(file, 'utf8'), !isolated && file === resolve(root, 'index.html') ? revTag(request) : ''))
     } catch {
       response.destroy()
     }
@@ -180,6 +176,8 @@ createServer((request, response) => {
   }
   if (file.startsWith(assets + sep)) {
     response.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+  } else {
+    response.setHeader('Cache-Control', 'no-cache')
   }
   createReadStream(file)
     .on('error', () => response.destroy())

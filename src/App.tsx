@@ -3,6 +3,7 @@ import { chatApi } from './chat-api'
 import { usePlayer } from './music-player'
 import Ai from './comps/ai'
 import Admin from './comps/admin'
+import AdNotice from './comps/ad-notice'
 import Browser, { type BrowserLaunch } from './comps/browser'
 import Chat from './comps/chat'
 import ExtensionsPage from './comps/extensions-page'
@@ -11,6 +12,7 @@ import Home from './comps/home'
 import Music, { MiniPlayer } from './comps/music'
 import Pet from './comps/pet'
 import Profile from './comps/profile'
+import RevRail from './comps/rev-rail'
 import Settings from './comps/settings'
 import Sidebar from './comps/sidebar'
 import Updates from './comps/updates'
@@ -38,6 +40,8 @@ const leaveIsolatedPage = (section: string) =>
   location.assign(section === 'home' ? '/' : `/?section=${encodeURIComponent(section)}`)
 
 function App() {
+  const [noticeOpen, setNoticeOpen] = useState(!ISOLATED_PAGE)
+  const dismissNotice = useCallback(() => setNoticeOpen(false), [])
   const { interactiveBackground } = useSettings()
   const backgroundSrc = useBackgroundSrc()
   const backgroundRef = useRef<HTMLIFrameElement>(null)
@@ -91,7 +95,7 @@ function App() {
     return () => window.clearInterval(timer)
   }, [canReport, activity, detail])
 
-  useForwardPointer(backgroundRef, interactiveBackground && !browserShown, backgroundSrc)
+  useForwardPointer(backgroundRef, interactiveBackground && !browserShown && !noticeOpen, backgroundSrc)
 
   return (
     <div className="app">
@@ -135,7 +139,8 @@ function App() {
         />
       )}
       {section !== 'music' && <MiniPlayer onOpen={() => openSection('music')} />}
-      <Updates />
+      {!ISOLATED_PAGE && <RevRail enabled={!noticeOpen} />}
+      {noticeOpen ? <AdNotice onDismiss={dismissNotice} /> : <Updates />}
       <Pet />
     </div>
   )

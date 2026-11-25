@@ -1,21 +1,61 @@
 .rev-rail {
-  position: fixed;
-  top: 50%;
-  right: 16px;
-  transform: translateY(-50%);
+  position: relative;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 16px;
   z-index: 5;
   pointer-events: none;
+  padding: 24px 8px 24px 68px;
+}
+
+.rev-rail__unit {
+  width: min(300px, 100%);
+  color: var(--text-muted);
+  font-size: 10px;
+  text-align: center;
+}
+
+.rev-rail__unit > span {
+  display: block;
+  margin-bottom: 4px;
 }
 
 .rev-rail__slot {
   pointer-events: auto;
+  width: min(300px, 100%);
+  min-height: 250px;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
-@media (max-width: 1200px) {
+@media (min-width: 1280px) and (min-height: 640px) {
   .rev-rail {
+    position: fixed;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+    flex-direction: column;
+    padding: 0;
+    width: 300px;
+  }
+  .app:has(> .rev-rail) > main {
+    width: calc(100% - 332px);
+  }
+  .app:has(> .rev-rail) > .browser:not(:fullscreen) {
+    right: 332px;
+  }
+}
+
+@media (max-width: 1279px), (max-height: 639px) {
+  .app:has(> .rev-rail) > .browser:not(:fullscreen) {
+    position: relative;
+    inset: auto;
+    margin-left: 60px;
+    width: calc(100% - 60px);
+    height: 100dvh;
+  }
+  .app:has(> .rev-rail):has(> .browser:not([hidden])) > main {
     display: none;
   }
 }
