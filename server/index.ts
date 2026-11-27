@@ -130,7 +130,7 @@ function withAdTag(html: string, tag: string) {
   return html.replace(/<!--reviq-->|<\/head>|<body\b/i, (match) => (match.startsWith('<!--') ? tag : `${tag}${match}`))
 }
 
-createServer((request, response) => {
+function handleRequest(request: IncomingMessage, response: ServerResponse) {
   const { pathname, searchParams } = new URL(request.url ?? '/', 'http://localhost')
   const startedAt = Date.now()
   if (pathname !== '/api/admin/ops/logs' && pathname !== '/api/chat/events') {
@@ -182,6 +182,18 @@ createServer((request, response) => {
   createReadStream(file)
     .on('error', () => response.destroy())
     .pipe(response)
+}
+
+// One bad request must not end the process: a crash drops every Wisp socket, and every open
+// proxied page stops loading until it is reloaded.
+createServer((request, response) => {
+  try {
+    handleRequest(request, response)
+  } catch (error) {
+    console.error(`request failed: ${request.method} ${(request.url ?? '').slice(0, 200)}`, error)
+    if (response.headersSent) response.destroy()
+    else response.writeHead(500, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('Server error')
+  }
 })
   .on('upgrade', (request, socket, head) => {
     if (handleMullvadUpgrade(request, socket, head)) return

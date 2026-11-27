@@ -18,3 +18,12 @@ test('serves real modules and document routes without treating missing assets as
     assert.equal(findStaticFile(root, path), null, path)
   }
 })
+
+test('treats a path the filesystem rejects as missing instead of throwing', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'abstract-static-test-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  writeFileSync(join(root, 'index.html'), '<div id="root"></div>')
+  writeFileSync(join(root, 'file.txt'), 'x')
+  assert.equal(findStaticFile(root, `/~/sj/a/b/data:image/webp;base64,${'A'.repeat(5000)}.webp`), null)
+  assert.equal(findStaticFile(root, '/file.txt/child.js'), null)
+})
