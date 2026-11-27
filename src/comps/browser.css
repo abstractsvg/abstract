@@ -392,39 +392,6 @@
   color: var(--chrome-icon);
 }
 
-.browser__window {
-  display: flex;
-  flex: none;
-  align-self: stretch;
-  margin-left: 6px;
-}
-
-.browser__window-button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--chrome-icon);
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-
-.browser__window-button .browser__icon {
-  width: 16px;
-  height: 16px;
-}
-
-.browser__window-button:hover {
-  background: var(--chrome-hover);
-  color: #ffffff;
-}
-
-.browser__window-button--close:hover {
-  background: #c42b1c;
-}
-
 .vpn {
   position: relative;
   flex: none;
@@ -946,10 +913,6 @@
   .vpn__label {
     display: none;
   }
-
-  .browser__window-button {
-    width: 40px;
-  }
 }
 
 @media (max-width: 700px) {
@@ -968,7 +931,6 @@
     padding: 0 12px;
   }
 
-  .browser__window-button:not(.browser__window-button--close),
   .vpn {
     display: none;
   }

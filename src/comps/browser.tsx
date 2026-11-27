@@ -21,7 +21,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CloseIcon,
-  DashIcon,
   ExternalIcon,
   ForwardIcon,
   FullscreenIcon,
@@ -33,7 +32,6 @@ import {
   PuzzleIcon,
   ReloadIcon,
   SearchIcon,
-  SquareIcon,
 } from './icons'
 import './browser.css'
 
@@ -748,11 +746,33 @@ function Browser({ launch, visible, onMinimize, onClose, onOpenSection }: Browse
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
+                  onMinimize()
+                }}
+              >
+                <BackIcon className="browser__menu-icon" />
+                Back to Abstract
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
                   fullscreen(viewRef.current)
                 }}
               >
                 <FullscreenIcon className="browser__menu-icon" />
                 Full screen page
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  onClose()
+                }}
+              >
+                <CloseIcon className="browser__menu-icon" />
+                Close browser
               </button>
               <a
                 role="menuitem"
@@ -769,29 +789,6 @@ function Browser({ launch, visible, onMinimize, onClose, onOpenSection }: Browse
           )}
         </div>
 
-        <div className="browser__window">
-          <button type="button" className="browser__window-button" onClick={onMinimize} aria-label="minimize" title="Minimize">
-            <DashIcon className="browser__icon" />
-          </button>
-          <button
-            type="button"
-            className="browser__window-button"
-            onClick={() => fullscreen(rootRef.current)}
-            aria-label="maximize"
-            title="Maximize"
-          >
-            <SquareIcon className="browser__icon" />
-          </button>
-          <button
-            type="button"
-            className="browser__window-button browser__window-button--close"
-            onClick={onClose}
-            aria-label="close browser"
-            title="Close"
-          >
-            <CloseIcon className="browser__icon" />
-          </button>
-        </div>
       </header>
 
       <div className="browser__body">

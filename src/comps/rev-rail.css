@@ -6,7 +6,11 @@
   gap: 16px;
   z-index: 5;
   pointer-events: none;
-  padding: 24px 8px 24px 68px;
+  padding: 0;
+}
+
+.rev-rail:not(:has(.rev-rail__slot:not(:empty))) {
+  display: none;
 }
 
 .rev-rail__unit {
@@ -24,9 +28,12 @@
 .rev-rail__slot {
   pointer-events: auto;
   width: min(300px, 100%);
-  min-height: 250px;
   max-width: 100%;
   overflow-x: auto;
+}
+
+.rev-rail__unit:has(.rev-rail__slot:empty) {
+  display: none;
 }
 
 @media (min-width: 1280px) and (min-height: 640px) {
@@ -39,10 +46,10 @@
     padding: 0;
     width: 300px;
   }
-  .app:has(> .rev-rail) > main {
+  .app:has(> .rev-rail:has(.rev-rail__slot:not(:empty))) > main {
     width: calc(100% - 332px);
   }
-  .app:has(> .rev-rail) > .browser:not(:fullscreen) {
+  .app:has(> .rev-rail:has(.rev-rail__slot:not(:empty))) > .browser:not(:fullscreen) {
     right: 332px;
   }
 }

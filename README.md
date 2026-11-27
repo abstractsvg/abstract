@@ -92,10 +92,11 @@ Chat checks new local room posts, direct messages, edits and announcements befor
 
 The public policies are at `/terms.html` and `/privacy.html`. Participating public app pages share
 two RevIQ placements (`left-rail-1` and `right-rail-1`, both 300x250). There is no additional home
-banner. Wide layouts reserve a rail; smaller layouts put the units below the content. The script
+banner. Wide layouts reserve a rail only when a placement is filled; smaller layouts put the units
+below the content. Empty units and rails collapse instead of leaving blank placeholders. The script
 loads once, after the informational startup notice, not in background, legal or isolated-browser
 documents. Advertising opt-outs and Global Privacy Control prevent loading; analytics remains opt-in.
-The notice appears once per tab session and is shown before the existing update notice.
+The notice appears once per tab session, without a second automatic update notice.
 
 RevIQ onboarding still requires the approved domain, publisher-specific tag, consent integration
 and seller records. Disable automatic anchor, interstitial, rewarded and custom overlay formats in

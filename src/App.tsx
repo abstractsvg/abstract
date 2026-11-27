@@ -15,7 +15,6 @@ import Profile from './comps/profile'
 import RevRail from './comps/rev-rail'
 import Settings from './comps/settings'
 import Sidebar from './comps/sidebar'
-import Updates from './comps/updates'
 import { useForwardPointer } from './forward-pointer'
 import { useBackgroundSrc } from './background-src'
 import { ISOLATED_PAGE } from './proxy'
@@ -140,7 +139,7 @@ function App() {
       )}
       {section !== 'music' && <MiniPlayer onOpen={() => openSection('music')} />}
       {!ISOLATED_PAGE && <RevRail enabled={!noticeOpen} />}
-      {noticeOpen ? <AdNotice onDismiss={dismissNotice} /> : <Updates />}
+      {noticeOpen && <AdNotice onDismiss={dismissNotice} />}
       <Pet />
     </div>
   )
