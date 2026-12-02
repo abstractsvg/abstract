@@ -20,7 +20,7 @@
     "@mercuryworkshop/scramjet": "2.0.67-alpha.1",
     "@mercuryworkshop/scramjet-controller": "0.0.13",
     "@mercuryworkshop/wisp-js": "^0.5.3",
-    "@sysce/stomp": "4.2.0-nightly.202611262008.g2259dee",
+    "@sysce/stomp": "4.2.0-nightly.202612020325.gf882985",
     "@x8r/sapphire": "0.1.4",
     "katex": "^0.19.1",
     "ogl": "^1.0.11",
