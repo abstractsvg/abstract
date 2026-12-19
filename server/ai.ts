@@ -270,7 +270,7 @@ export async function handleAiChat(request: IncomingMessage, response: ServerRes
     else history.unshift({ role: 'user', content: systemPrompt })
     const apiKey = config.apiKey || 'tryit-'
     const ask = (model: string) =>
-      mullvadFetch(CHAT_ENDPOINT, {
+      mullvadFetch(CHAT_ENDPOINT, process.env.MULLVAD_AI_LOC || '', {
         method: 'POST',
         headers: {
           'api-key': apiKey,
@@ -290,7 +290,6 @@ export async function handleAiChat(request: IncomingMessage, response: ServerRes
           sensitivity_request_id: crypto.randomUUID(),
         },
         signal: upstreamAbort.signal,
-        loc: process.env.MULLVAD_AI_LOC || '',
       })
 
     const decoder = new TextDecoder()
